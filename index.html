@@ -5,7 +5,7 @@
   <link rel="icon" href="data:,">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.10</title>
+<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.12</title>
 <style>
   :root{
     /* Light, modern palette */
@@ -1388,10 +1388,10 @@
 
 
 /* ===========================================================
-   V4.10 / BİLEŞEN MİMARİSİ
+   V4.12 / BİLEŞEN MİMARİSİ
    1. Önceki çizelge ve yazdırma stilleri yukarıda korunur.
    2. Branş renkleri ve öğretmen yazdırma stilleri bu bölümde.
-   3. Tasarım sistemi: tek ve kapsama alınmış V4.10 stil katmanı.
+   3. Tasarım sistemi: tek ve kapsama alınmış V4.12 stil katmanı.
    Başka yerde genel .btn/.card !important teması bulunmaz.
    =========================================================== */
 
@@ -1506,7 +1506,7 @@
 
 
 
-/* ============ V4.10: TASARIM SİSTEMİ ============ */
+/* ============ V4.12: TASARIM SİSTEMİ ============ */
 :root{
   --bg:#f2f5fa; --panel:#fff; --ink:#172439; --muted:#66768c;
   --pri:#2454d4; --pri-ink:#183e9c; --acc:#0d9488;
@@ -1630,7 +1630,7 @@ tbody tr:hover td{background:#f8fbff}
 
 
 
-/* V4.10: Kopayalama, iskele yönetimi, yazdır ve grup dönüşü */
+/* V4.12: Kopayalama, iskele yönetimi, yazdır ve grup dönüşü */
 .v410-clipboard-status,.v410-status{padding:10px 13px;border:1px solid #d5e2f1;border-radius:11px;background:#f6f9ff;color:#27384f;font-size:12px}
 #step3 .avGrid .card .flex{gap:7px}#step3 .avGrid .card .right{flex-wrap:wrap;justify-content:flex-end}
 #step3 .avGrid .card .btn.xs.sec{background:#173659;color:#fff;border-color:#173659;padding:6px 9px;font-size:11px}
@@ -1659,7 +1659,7 @@ tbody tr:hover td{background:#f8fbff}
 @media(max-width:1000px){.v410-scaffold-columns{grid-template-columns:1fr 1fr}.v410-scaffold-columns>div:last-child{grid-column:span 2}}
 @media(max-width:620px){.v410-scaffold-columns,.v410-print-actions{grid-template-columns:1fr}.v410-scaffold-columns>div:last-child{grid-column:auto}}
 
-/* V4.10 – tek program düzenleyici, sabit geri dönüş, hızlı grup gezintisi */
+/* V4.12 – tek program düzenleyici, sabit geri dönüş, hızlı grup gezintisi */
 .v410-floating-back{position:fixed;right:24px;bottom:24px;z-index:700;display:inline-flex;gap:8px;align-items:center;background:#173b75!important;color:white!important;box-shadow:0 14px 35px rgba(5,24,60,.32);border:1px solid rgba(255,255,255,.35);animation:v410FloatIn .2s ease-out}
 @keyframes v410FloatIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
 #v410GroupsCard{scroll-margin-top:22px}
@@ -1685,6 +1685,16 @@ tbody tr:hover td{background:#f8fbff}
 @media(max-width:1050px){#step2 .v410-scaffold-columns{grid-template-columns:1fr 1fr}#step2 .v410-scaffold-columns>div:last-child{grid-column:1/-1}}
 @media(max-width:620px){#step2 .v410-scaffold-columns{grid-template-columns:1fr}#step2 .v410-scaffold-columns>div:last-child{grid-column:auto}.v410-floating-back{bottom:16px;right:12px;left:12px;justify-content:center}#step4 .v410-req-nav{width:100%}#step4 .v410-req-nav label{flex:1}#step4 .v410-req-nav select{width:100%;min-width:0}}
 
+/* V4.12 — Ders bazında geç gelen öğrencileri gizleme (tüm gruplar) */
+#step2 #progGridWrap .v411-arrival-info{display:flex;align-items:center;gap:9px;padding:9px 12px;margin-bottom:12px;border:1px solid #c7d2fe;border-radius:12px;background:#f5f7ff;color:#3730a3;font-size:12px;line-height:1.5;font-weight:650}
+#step2 #progGridWrap .v411-program-cell{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:8px;min-height:82px;cursor:pointer}
+#step2 #progGridWrap .v411-program-note{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:12px;color:var(--muted)}
+#step2 #progGridWrap .v411-program-note:not(:empty){color:var(--ink)}
+#step2 #progGridWrap .v411-late-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;user-select:none;border:1px solid #cbd5e1;border-radius:9px;padding:5px 7px;background:#fff;color:#475569;font-size:11px;font-weight:800;white-space:nowrap;line-height:1.2}
+#step2 #progGridWrap .v411-late-toggle input{width:15px;height:15px;min-width:15px;margin:0;accent-color:#4f46e5;cursor:pointer}
+#step2 #progGridWrap .v411-late-toggle.is-active{color:#3730a3;background:#eef2ff;border-color:#818cf8}
+#step2 #progGridWrap .v411-late-toggle:focus-within{outline:2px solid #818cf8;outline-offset:2px}
+@media(max-width:620px){#step2 #progGridWrap .v411-arrival-info{font-size:11px}#step2 #progGridWrap .v411-late-toggle{padding:5px 6px}}
 </style>
 </head>
 <body>
@@ -1709,7 +1719,7 @@ tbody tr:hover td{background:#f8fbff}
     </div>
     <div class="v49-header-actions">
       <button class="v49-density" id="btnDensity" type="button" aria-pressed="false" title="Ders çizelgelerinde daha fazla hücre göster">▦ Kompakt görünüm</button>
-      <span class="v49-version">SÜRÜM V4.10</span>
+      <span class="v49-version">SÜRÜM V4.12</span>
     </div>
   </div>
 
@@ -1723,7 +1733,7 @@ tbody tr:hover td{background:#f8fbff}
     <button class="tab" data-panel="step6" role="tab"><span class="nav-step">06</span><span class="nav-label">Yazdır</span></button>
   </div>
 
-  <!-- V4.10: Salt-okunur özet; Firebase ve ders atama kayıtlarını değiştirmez. -->
+  <!-- V4.12: Salt-okunur özet; Firebase ve ders atama kayıtlarını değiştirmez. -->
   <div class="v49-overview no-print" id="v49Overview" aria-label="Planlama özeti">
     <div class="v49-stat"><div><div class="v49-stat-label">ÖĞRETMEN</div><div class="v49-stat-value" id="v49TeacherCount">0</div></div><span class="v49-stat-icon" aria-hidden="true">♙</span></div>
     <div class="v49-stat"><div><div class="v49-stat-label">AKTİF GRUP</div><div class="v49-stat-value" id="v49GroupCount">0</div></div><span class="v49-stat-icon" aria-hidden="true">▦</span></div>
@@ -2102,7 +2112,7 @@ const ALLOWED_BRANCHES = [
 ];
 window.state = {
   teachers: [], students: [], groups: {}, branches: [],
-  program: { days:["Pazartesi","Salı","Çarşamba","Perşembe","Cuma"], slots:8, slotLabels:[], cells:{} },
+  program: { days:["Pazartesi","Salı","Çarşamba","Perşembe","Cuma"], slots:8, slotLabels:[], cells:{}, lateArrivalHiddenSlots:{} },
   availability: { teachers:{}, groups:{} },
   requests: {}, assignments: [],
   lastAutoAssignReport: null,
@@ -2502,7 +2512,158 @@ async function fetchAll(){
   }
 }
 
+// V4.12 • Saat kimliği: gün ve gerçek saat aralığı; dizi indisleri tek başına kimlik değildir.
+// Eski JSON/Firebase atamalarında bu alan yoksa yalnızca kaynak program güvenilirken eklenir.
+function timeRangeIdentity(value){
+  const m=/^\s*([01]\d|2[0-3]):([0-5]\d)\s*[-–—]\s*([01]\d|2[0-3]):([0-5]\d)\s*$/.exec(String(value||''));
+  if(!m)return '';
+  const start=+m[1]*60 + +m[2],end=+m[3]*60 + +m[4];
+  return end>start ? `${m[1]}:${m[2]}-${m[3]}:${m[4]}` : '';
+}
+function timeForSlot(program,slot){
+  return timeRangeIdentity(program?.slotLabels?.[Number(slot)]);
+}
+function dayKey(value){return String(value??'').trim().toLocaleLowerCase('tr-TR');}
+function anchorAssignmentsToSource(list, sourceProgram){
+  return (list||[]).map(a=>{
+    const slotTime=timeRangeIdentity(a.slotTime)||timeForSlot(sourceProgram,a.slot);
+    const dayName=String(a.dayName||sourceProgram?.days?.[Number(a.day)]||'').trim();
+    return {...a,...(slotTime?{slotTime}:{}),...(dayName?{dayName}:{})};
+  });
+}
+function remapAssignmentsByActualTime(list, sourceProgram, targetProgram){
+  const assignments=[],issues=[];
+  const targetDays=Array.isArray(targetProgram?.days)?targetProgram.days:[];
+  const sourceDays=Array.isArray(sourceProgram?.days)?sourceProgram.days:[];
+  const targetLabels=Array.isArray(targetProgram?.slotLabels)?targetProgram.slotLabels:[];
+  for(const a of (list||[])){
+    if(!a || typeof a!=='object'){issues.push('Geçersiz atama kaydı');continue;}
+    const oldDay=String(a.dayName||sourceDays[Number(a.day)]||'').trim();
+    const newDay=targetDays.findIndex(d=>dayKey(d)===dayKey(oldDay));
+    const anchored=timeRangeIdentity(a.slotTime)||timeForSlot(sourceProgram,a.slot);
+    const oldIndex=Number(a.slot);
+    let newSlot=-1;
+    if(anchored){
+      const candidates=[];
+      for(let i=0;i<Number(targetProgram?.slots||0);i++) if(timeRangeIdentity(targetLabels[i])===anchored)candidates.push(i);
+      if(candidates.length===1)newSlot=candidates[0];
+      else if(candidates.length>1)issues.push(`${oldDay} ${anchored}: aynı saat yeni programda birden fazla kez var`);
+      else issues.push(`${oldDay} ${anchored}: yeni programda bu ders saati yok`);
+    }else if(sourceProgram && Number.isInteger(oldIndex) && oldIndex>=0 && oldIndex<Number(targetProgram?.slots||0) &&
+      String(sourceProgram?.slotLabels?.[oldIndex]||'').trim()===String(targetLabels[oldIndex]||'').trim()){
+      // Her iki tarafta da saat tanımı yoksa yalnızca DEĞİŞMEMİŞ sıra korunabilir.
+      newSlot=oldIndex;
+    }else{
+      issues.push(`${oldDay||'Bilinmeyen gün'} • ${oldIndex+1}. ders: kaynak saat aralığı bilinmiyor`);
+    }
+    if(newDay<0)issues.push(`${oldDay||'Bilinmeyen gün'}: yeni programda gün yok`);
+    if(newDay<0 || newSlot<0)continue;
+    assignments.push({...a,day:newDay,slot:newSlot,dayName:targetDays[newDay],...(anchored?{slotTime:anchored}:{})});
+  }
+  return {assignments,issues};
+}
+function firstClockIssueMessage(issues, context='Saat eşleştirmesi'){
+  const examples=issues.slice(0,4).join('\n• ');
+  return `${context} durduruldu. ${issues.length} kayıt güvenle eşleştirilemedi.\n• ${examples}${issues.length>4?'\n• ...':''}\n\nHiçbir atama değiştirilmedi. Eski saat aralığını koruyun veya atamayı önce bilinçli olarak yeniden planlayın.`;
+}
+function prepareCurrentProgramChange(target){
+  return remapAssignmentsByActualTime(state.assignments,state.program,target);
+}
+// Müsaitlikteki gün/saat seçimleri de yeni programa saat bazında taşınır.
+function mapAvailabilityToProgram(availability, source, target){
+  const result={teachers:{},groups:{}};
+  const keys=(p)=>(p?.slotLabels||[]).map(x=>timeRangeIdentity(x));
+  const srcKeys=keys(source),dstKeys=keys(target);
+  const indexSlots=dstKeys.map((dst,i)=>{
+    if(dst){const matches=srcKeys.map((src,j)=>src===dst?j:-1).filter(j=>j>=0);return matches.length===1?matches[0]:null;}
+    return String(source?.slotLabels?.[i]||'').trim()===String(target?.slotLabels?.[i]||'').trim()&&i<Number(source?.slots||0)?i:null;
+  });
+  const sourceDays=Array.isArray(source?.days)?source.days:[];
+  for(const type of ['teachers','groups']){
+    for(const [id,grid] of Object.entries(availability?.[type]||{})){
+      result[type][id]=(target.days||[]).map(day=>{
+        const oldDay=sourceDays.findIndex(d=>dayKey(d)===dayKey(day));
+        return Array.from({length:target.slots},(_,s)=>{
+          const oldSlot=indexSlots[s];
+          return oldDay<0||oldSlot==null ? true : (grid?.[oldDay]?.[oldSlot]??true);
+        });
+      });
+    }
+  }
+  return result;
+}
+function programStructureValid(obj){
+  return Boolean(obj && Array.isArray(obj.days)&&obj.days.length&&
+    obj.days.every(d=>typeof d==='string'&&d.trim())&&
+    new Set(obj.days.map(dayKey)).size===obj.days.length&&
+    Number.isInteger(obj.slots)&&obj.slots>=1&&obj.slots<=12&&
+    (!obj.slotLabels || Array.isArray(obj.slotLabels)));
+}
+function normalizeIncomingProgram(obj){
+  return {...obj,days:obj.days.map(d=>d.trim()),
+    cells:obj.cells && typeof obj.cells==='object'&&!Array.isArray(obj.cells)?obj.cells:{},
+    slotLabels:Array.isArray(obj.slotLabels)?obj.slotLabels.slice(0,obj.slots):[],
+    lateArrivalHiddenSlots:obj.lateArrivalHiddenSlots||{}};
+}
+async function receiveProgramSafely(raw){
+  if(!programStructureValid(raw))return uiAlert('Geçersiz program: günler, ders sayısı ve saat başlıklarını kontrol edin.');
+  const next=normalizeIncomingProgram(raw);
+  const mapped=prepareCurrentProgramChange(next);
+  if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Program yükleme'));
+  // Eski programdaki atamalar silinmeden gerçek saatlerine taşınır.
+  const nextAvailability=mapAvailabilityToProgram(state.availability,state.program,next);
+  state.program=next;state.assignments=mapped.assignments;state.availability=nextAvailability;
+  ensureLateArrivalHiddenSlots();
+  buildProgramGrid(true);renderSlotLabels();renderV410Scaffold();
+  reconcileAllToProgram('keep');refreshProgramDependentViews();
+  v410ScaffoldStatus('Program yüklendi; mevcut atamalar gerçek saatleriyle eşleştirildi.');
+  return true;
+}
+// Eski dizi biçiminde atamaların kaynak saati kaydedilmemiştir. Sessiz varsayım yapılmaz.
+async function receiveAssignmentsSafely(raw,source){
+  if(!Array.isArray(raw))return uiAlert('Geçersiz atamalar JSON / Firebase verisi.');
+  const missing=raw.filter(a=>a && !timeRangeIdentity(a.slotTime));
+  if(missing.length){
+    const approved=await uiConfirm(
+      `${missing.length} eski atamada gerçek saat bilgisi yok.\n\nBu kayıtların oluşturulduğu program ile şu an ekrandaki ders sırası ve saatleri BİREBİR AYNI MI?\n\nEmin değilseniz VAZGEÇİN, önce kayıtların oluşturulduğu eski 'ders-programi.json' dosyasını yükleyin. Evet derseniz kayıtların şimdiki sıra ve saatlerle eşleştiğini onaylamış olursunuz.`,
+      {title:'Eski atamalar: saat bilgisi eksik',okText:'Evet, aynı program',cancelText:'Vazgeç',tone:'warn'});
+    if(!approved)return false;
+  }
+  const prepared=anchorAssignmentsToSource(raw,state.program);
+  const withoutClock=prepared.filter(a=>!timeRangeIdentity(a.slotTime) && String(state.program.slotLabels?.[a.slot]||'').trim());
+  if(withoutClock.length)return uiAlert('Programdaki bazı saatler geçersiz. Önce saatleri HH:MM-HH:MM biçiminde düzeltin.');
+  const mapped=remapAssignmentsByActualTime(prepared,state.program,state.program);
+  if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Atama yükleme'));
+  const normalized=normalizeAssignmentsAgainstAvailability(mapped.assignments,source);
+  if(normalized.error)return uiAlert(normalized.error);
+  if(normalized.removed.length)return uiAlert(`Yükleme iptal edildi: ${normalized.removed.length} atama müsaitlik, öğretmen veya grup kurallarına uymuyor. Mevcut kayıtlar korundu.`);
+  state.assignments=normalized.assignments;
+  state.autoAssignMeta={prevCount:state.assignments.length,lastRunAt:Date.now(),loadedFromJSON:source==='json-iceri-al',loadedFromFirebase:source==='firebase-yukle',removedDueToTeacherAvailability:0};
+  const rep=buildAutoAssignReport(state.autoAssignMeta.prevCount);state.lastAutoAssignReport=rep;
+  const btnRpt=document.getElementById('btnAutoAssignReport');if(btnRpt)btnRpt.disabled=false;
+  syncReportButtons();const btnUn=document.getElementById('btnUnassignedReport');if(btnUn)btnUn.disabled=false;
+  onAssignmentsMutated();
+  return true;
+}
+
 /* ===== 2) Program ===== */
+// Ders programının mevcut Firebase/JSON şemasına geriye dönük uyumlu yeni alan.
+// Yalnızca true olan geçerli gün-saat anahtarları saklanır; eski kayıtlar boş filtreyle açılır.
+function sanitizeLateArrivalHiddenSlots(program){
+  const raw=program?.lateArrivalHiddenSlots;
+  const out={};
+  if(!raw || typeof raw!=='object' || Array.isArray(raw)) return out;
+  const days=Array.isArray(program.days) ? program.days.length : 0;
+  const slots=Number(program.slots)||0;
+  for(const [k,v] of Object.entries(raw)){
+    const m=/^(\d+)_(\d+)$/.exec(k);
+    if(m && v===true && +m[1]<days && +m[2]<slots) out[k]=true;
+  }
+  return out;
+}
+function ensureLateArrivalHiddenSlots(){
+  state.program.lateArrivalHiddenSlots=sanitizeLateArrivalHiddenSlots(state.program);
+}
 function getAssignPolicy(){ return 'keep'; } // Program verileri kaybolmaması için daima koruma politikası.
 function ensureSlotLabels(){
   const S = state.program.slots;
@@ -2516,7 +2677,7 @@ function renderSlotLabels(){
   if(document.getElementById('progGridWrap')) buildProgramGrid(true);
 }
 
-/* V4.10 Program Düzenleyici — doğrudan değişiklik; JSON/Firebase şeması aynı. */
+/* V4.12 Program Düzenleyici — doğrudan değişiklik; JSON/Firebase şeması aynı. */
 const V410_WEEK=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
 function v410ScaffoldStatus(message){const el=$('#v410ScaffoldStatus');if(el)el.textContent=message;}
 function renderV410Scaffold(){
@@ -2553,17 +2714,24 @@ async function v410ChangeProgram(days,slots){
   const newDaySet=new Set(days.map(norm));
   const droppedDays=oldDays.map((d,i)=>!newDaySet.has(norm(d))?i:-1).filter(i=>i>=0);
   const shrinking=slots<previous.slots;
-  const lost=state.assignments.filter(a=>droppedDays.includes(a.day)||(shrinking&&a.slot>=slots)).length;
+  const proposal={...previous,days,slots,slotLabels:(previous.slotLabels||[]).slice(0,slots)};
+  const safe=prepareCurrentProgramChange(proposal);
+  if(safe.issues.length){uiAlert(firstClockIssueMessage(safe.issues,'Program düzenleme'));return false;}
+  const lost=0;
   const lostNotes=Object.keys(previous.cells||{}).filter(k=>{
     const m=/^(\d+)[,_:\-](\d+)$/.exec(k);
     return m && (droppedDays.includes(+m[1])||(shrinking&&+m[2]>=slots));
   }).length;
   const lostLabels=shrinking?previous.slotLabels?.slice(slots).filter(Boolean).length||0:0;
-  if(lost||lostNotes||lostLabels){
-    const ok=await uiConfirm(`Bu değişiklik ${lost} atamayı, ${lostNotes} program notunu ve ${lostLabels} saat etiketini kaldıracak. Devam edilsin mi?`,{title:'Programı küçült',okText:'Değiştir',cancelText:'Vazgeç'});
+  const lostArrival=Object.keys(sanitizeLateArrivalHiddenSlots(previous)).filter(k=>{
+    const [d,s]=k.split('_').map(Number);
+    return droppedDays.includes(d) || (shrinking && s>=slots);
+  }).length;
+  if(lost||lostNotes||lostLabels||lostArrival){
+    const ok=await uiConfirm(`Bu değişiklik ${lost} atamayı, ${lostNotes} program notunu, ${lostLabels} saat etiketini ve ${lostArrival} geç geliş filtresini kaldıracak. Devam edilsin mi?`,{title:'Programı küçült',okText:'Değiştir',cancelText:'Vazgeç'});
     if(!ok)return false;
   }
-  applyProgramDefinition(days,slots);
+  if(!applyProgramDefinition(days,slots))return false;
   v410ScaffoldStatus('Değişiklik tabloya uygulandı. JSON veya Firebase için Kaydet kullanın.');
   return true;
 }
@@ -2600,6 +2768,11 @@ function initV410Scaffold(){
       if(!(await v410ChangeProgram([...state.program.days],state.program.slots+1)))return;
       target=state.program.slots-1;
     }
+    const proposal={...state.program,slotLabels:[...state.program.slotLabels]};
+    proposal.slotLabels[target]=label;
+    const safe=prepareCurrentProgramChange(proposal);
+    if(safe.issues.length)return uiAlert(firstClockIssueMessage(safe.issues,'Saat ekleme'));
+    state.assignments=safe.assignments;
     state.program.slotLabels[target]=label;
     renderSlotLabels();renderV410Scaffold();refreshProgramDependentViews();
     v410ScaffoldStatus(`${target+1}. ders eklendi: ${label}. Sonraki saati girebilirsiniz.`);
@@ -2608,7 +2781,7 @@ function initV410Scaffold(){
 }
 /* Programla uyum */
 function reconcileAllToProgram(policy='keep', options={}){
-  // V4.10: reset yalnızca açık program güncelleme eyleminde etkin.
+  // V4.12: reset yalnızca açık program güncelleme eyleminde etkin.
   const shouldReset = policy === 'reset' && options.explicitProgramChange === true;
   const D = state.program.days.length, S = state.program.slots;
 
@@ -2630,7 +2803,7 @@ function reconcileAllToProgram(policy='keep', options={}){
   else state.assignments = state.assignments.filter(a=> a.day<D && a.slot<S);
 }
 
-/* V4.10 / Program güncelleme işlemi: gün sırasını anahtarlarla eşleştir.
+/* V4.12 / Program güncelleme işlemi: gün sırasını anahtarlarla eşleştir.
    Bu fonksiyon salt çizim sırasında çağrılmaz; yalnızca Güncelle düğmesi çalıştırır. */
 function applyProgramDefinition(newDays=state.program.days,newSlots=state.program.slots){
   const old = state.program;
@@ -2645,6 +2818,8 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
   const oldIndexByName = new Map(previousDays.map((d,i)=>[normalized(d),i]));
   const newIndexByName = new Map(newDays.map((d,i)=>[normalized(d),i]));
   const oldCells = old.cells && typeof old.cells==='object' && !Array.isArray(old.cells) ? old.cells : {};
+  const oldArrival=sanitizeLateArrivalHiddenSlots(old);
+  const nextArrival={};
   const nextCells = {};
   for(let d=0;d<newDays.length;d++){
     const oldIndex = oldIndexByName.get(normalized(newDays[d]));
@@ -2652,6 +2827,7 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
     for(let slot=0;slot<newSlots;slot++){
       const val=oldCells[keyDS(oldIndex,slot)];
       if(val!==undefined) nextCells[keyDS(d,slot)]=val;
+      if(oldArrival[keyDS(oldIndex,slot)]===true) nextArrival[keyDS(d,slot)]=true;
     }
   }
   for(const type of ['teachers','groups']){
@@ -2665,14 +2841,13 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
     }
   }
   const before=state.assignments.length;
-  state.assignments=state.assignments.flatMap(a=>{
-    const oldDayName=previousDays[a.day];
-    const newDay=oldDayName===undefined?undefined:newIndexByName.get(normalized(oldDayName));
-    return newDay===undefined || a.slot>=newSlots ? [] : [{...a,day:newDay}];
-  });
+  const moved=remapAssignmentsByActualTime(state.assignments,old,{...old,days:newDays,slots:newSlots,slotLabels:(old.slotLabels||[]).slice(0,newSlots)});
+  if(moved.issues.length){uiAlert(firstClockIssueMessage(moved.issues,'Program güncelleme'));return false;}
+  state.assignments=moved.assignments;
   state.program.days=newDays;
   state.program.slots=newSlots;
   state.program.cells=nextCells;
+  state.program.lateArrivalHiddenSlots=nextArrival;
   ensureSlotLabels();
   reconcileAllToProgram('keep');
   buildProgramGrid(true);
@@ -2700,7 +2875,7 @@ function slotHeadCells(container,S){
 }
 function bulkSet(matrix, val){ for(let d=0; d<matrix.length; d++) for(let s=0; s<matrix[d].length; s++) matrix[d][s]=val; }
 function bulkToggle(matrix){ for(let d=0; d<matrix.length; d++) for(let s=0; s<matrix[d].length; s++) matrix[d][s]=!matrix[d][s]; }
-/* V4.10: Gün kopyalaması yerine, öğretmen veya grubun tam müsaitlik çizelgesi taşınır. */
+/* V4.12: Gün kopyalaması yerine, öğretmen veya grubun tam müsaitlik çizelgesi taşınır. */
 let availabilityClipboard = null;
 function availabilityMatrixFor(type,id){ return state.availability?.[type]?.[id] || null; }
 function updateAvailabilityClipboardStatus(){
@@ -3051,6 +3226,7 @@ function refreshAutoAssignReportIfOpen(){
   }catch(_e){ /* ignore */ }
 }
 function onAssignmentsMutated(){
+  state.assignments=anchorAssignmentsToSource(state.assignments,state.program);
   // 1) Atama paneli
   if (typeof renderAssignCards === 'function') renderAssignCards();
 
@@ -3263,7 +3439,7 @@ function listFreeTeachersAt(day, slot, max=Infinity){
   return Number.isFinite(max) ? res.slice(0, Math.max(0, max)) : res;
 }
 
-/* ===== V4.10: Aynı sınıf şubesindeki gruplar için birleşik ders desteği =====
+/* ===== V4.12: Aynı sınıf şubesindeki gruplar için birleşik ders desteği =====
  * Örnek aile: G1-8A, G2-8A, G3-8A -> "8A".
  * Otomatik birleşme seçeneği veya açık manuel öneriyle en fazla iki kardeş
  * grup aynı branş ve öğretmende birleşebilir; farklı ders ihtiyacı kapanmaz.
@@ -3434,7 +3610,7 @@ function buildAutoAssignReport(_prevCount){
         .sort((a,b)=>b[1]-a[1])
         .map(([b])=>b);
 
-      // V4.10: Elle Tamamlama'da seçenekleri birbirinin alternatifi olarak gizleme.
+      // V4.12: Elle Tamamlama'da seçenekleri birbirinin alternatifi olarak gizleme.
       // Aynı slot için mümkün olan TÜM kategoriler birlikte üretilir:
       // 1) talebi karşılayan normal ders, 2) birleşik ders,
       // 3) ihtiyaç dışı / ders dışı normal ders, 4) farklı dersle birleşik seçenek.
@@ -3612,7 +3788,7 @@ function showAutoAssignReport(report, prevCount){
     }
 
     // Elle atama listesi: talebi olan ve grubun müsait olduğu tüm boş slotlar.
-    // V4.10: Her satırda bütün uygun öneri kategorileri aynı anda görünür.
+    // V4.12: Her satırda bütün uygun öneri kategorileri aynı anda görünür.
     const rows = rep.details
       .filter(x => x.kind==='onerili' || x.kind==='ogretmen-bulunamadi' || x.kind==='birlesik-onerili' || x.kind==='ders-disi-onerili' || x.kind==='birlesik-farkli-ders')
       .map(x => {
@@ -3709,7 +3885,7 @@ function showAutoAssignReport(report, prevCount){
       ${assignmentSummaryHtml()}
       <div class="grid" style="gap:10px">
         <div class="card">
-          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.10</h3>
+          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.12</h3>
           ${rows ? `<ol style="margin:6px 0 0 18px">${rows}</ol>` : `<div class="muted">Elle tamamlama için uygun boş slot kalmadı.</div>`}
           <div class="muted" style="margin-top:8px">Her uygun slotta sistem artık <b>tüm seçenekleri birlikte</b> gösterir: talebi karşılayan normal dersler, <b>birleşik ders önerileri</b>, boş öğretmenlerden <b>ders dışı / ihtiyaç dışı öneriler</b> ve aynı sınıf/şube ailesindeki <b>ders dışı birleşik öneriler</b>. Birleşik ders en fazla <b>2 grup</b> olabilir. “Ders dışı / ihtiyaç dışı” olarak işaretlenen seçimler grubu boş bırakmaz ancak kalan ders talebini <b>kapatmaz</b>.</div>
         </div>
@@ -3740,7 +3916,7 @@ function showAutoAssignReport(report, prevCount){
   }
 }
 
-/* V4.10 — one rule engine, shared by the UI, imports and the worker. */
+/* V4.12 — one rule engine, shared by the UI, imports and the worker. */
 function createAssignmentEngine(input) {
   const D = input.program.days.length, S = input.program.slots;
   if (!D || !Number.isInteger(S) || S < 1 || S > 12) throw Error('Program gün ve saatlerini kontrol edin.');
@@ -4132,7 +4308,7 @@ function assignmentSummaryHtml() {
   if(!meta?.solver) return '';
   const stale=meta.fingerprint!==assignmentFingerprint();
   return `<div class="card" style="border-left:4px solid ${stale?'#d97706':'#4f46e5'};padding:14px">
-    <b>V4.10${stale?' • Program değişti':''}</b>
+    <b>V4.12${stale?' • Program değişti':''}</b>
     <div style="margin-top:8px"><b>${meta.score} / ${meta.totalNeed}</b> ders talebi karşılandı • Eksik: <b>${Math.max(0,meta.totalNeed-meta.score)}</b></div>
   </div>`;
 }
@@ -4183,7 +4359,7 @@ async function autoAssign() {
     }
     state.assignments=verified.assignments;
     state.lastAvailabilityNormalization={source:'v4.9-on-dogrulama',removed:result.removed,removedCount:result.removed.length,at:Date.now()};
-    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.10',
+    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.12',
       prevCount:data.assignments.length,lastRunAt:Date.now(),relaxConsecutive:options.allowConsecutive,
       allowJoint:options.allowJoint,fingerprint:assignmentFingerprint()};
     onAssignmentsMutated();syncReportButtons();
@@ -4193,35 +4369,14 @@ async function autoAssign() {
   finally {worker?.terminate();if(url)URL.revokeObjectURL(url);overlay.hidden=true;btn.disabled=false;assignmentRunActive=false;if(app)app.inert=wasInert;btn.focus();}
 }
 
-const exportAssgn = ()=>download('atamalar.json', state.assignments);
-const importAssgn = obj=>{
-  if(!Array.isArray(obj)) return uiAlert('Geçersiz atamalar JSON.');
-  const normalized = normalizeAssignmentsAgainstAvailability(obj, 'json-iceri-al');
-  if(normalized.error){uiAlert(normalized.error);return;}
-  state.assignments = normalized.assignments;
-
-  // JSON'dan yükleyince de "Son Rapor" aktif olsun (otomatik atama çalıştırmadan)
-  state.autoAssignMeta = {
-    prevCount: state.assignments.length,
-    lastRunAt: Date.now(),
-    loadedFromJSON: true,
-    removedDueToTeacherAvailability: normalized.removed.length
-  };
-  const rep = buildAutoAssignReport(state.autoAssignMeta.prevCount);
-  state.lastAutoAssignReport = rep;
-  const btnRpt = document.getElementById('btnAutoAssignReport');
-  if (btnRpt) btnRpt.disabled = false;
-    syncReportButtons();
-    const btnUn = document.getElementById('btnUnassignedReport');
-    if (btnUn) btnUn.disabled = false;
-
-  if (typeof onAssignmentsMutated === 'function') onAssignmentsMutated();
-  if (normalized.removed.length) {
-    uiToast(`${normalized.removed.length} atama kural denetiminden geçmedi. Nedenleri Son Rapor’da görebilirsiniz.`, { tone:'warn', title:'İçeri alma filtrelendi' });
-  }
+const exportAssgn=()=>{
+  const mapped=remapAssignmentsByActualTime(state.assignments,state.program,state.program);
+  if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'JSON dışa aktarma'));
+  download('atamalar.json',mapped.assignments);
 };
+const importAssgn=async obj=>{await receiveAssignmentsSafely(obj,'json-iceri-al');};
 
-/* V4.10: Yazdır bölümünde yalnızca iki bağımsız çıktı düğmesi kullanılır. */
+/* V4.12: Yazdır bölümünde yalnızca iki bağımsız çıktı düğmesi kullanılır. */
 /* ===== Olaylar ===== */
 $("#btnFetch").onclick = fetchAll;
 $("#btnClear").onclick = ()=>{
@@ -4235,10 +4390,7 @@ $("#btnClear").onclick = ()=>{
 $("#btnProgExport").onclick = ()=>download('ders-programi.json', state.program);
 $("#btnProgImport").onclick = ()=>openFile($("#fileProgImport"), obj=>{
   if(!obj || !Array.isArray(obj.days) || !obj.days.length || obj.days.some(d=>typeof d!=='string'||!d.trim()) || new Set(obj.days.map(d=>d.trim().toLocaleLowerCase('tr-TR'))).size!==obj.days.length || !Number.isInteger(obj.slots) || obj.slots<1 || obj.slots>12) return uiAlert('Geçersiz program JSON: günler ve 1-12 arası ders sayısı gerekli.');
-  state.program = {...obj, days:obj.days.map(d=>d.trim()),cells:(obj.cells && typeof obj.cells==='object' && !Array.isArray(obj.cells))?obj.cells:{},slotLabels:Array.isArray(obj.slotLabels)?obj.slotLabels:[]};
-  buildProgramGrid(true); renderSlotLabels(); renderV410Scaffold();
-  reconcileAllToProgram(getAssignPolicy());
-  renderAvailGrids(); renderAssignCards();
+  void receiveProgramSafely(obj);
 });
 
 $("#btnAvailExport").onclick = ()=>download('musaitlikler.json', state.availability);
@@ -4267,7 +4419,7 @@ $("#reqGroupSelect").onchange = ()=>{renderRequests();v410UpdateReqNav();};
 $("#v410PrevGroup").onclick = ()=>v410MoveReqGroup(-1);
 $("#v410NextGroup").onclick = ()=>v410MoveReqGroup(1);
 
-// V4.10: ortak kurallar, worker, kesin arama ve kısmi yeniden yerleştirme.
+// V4.12: ortak kurallar, worker, kesin arama ve kısmi yeniden yerleştirme.
 $("#btnAutoAssign").onclick = async () => { await autoAssign(); };
 for(const id of ['chkRelaxConsecutive','chkAutoJoint']){
   document.getElementById(id).addEventListener('change',()=>{renderAssignCards();refreshAutoAssignReportIfOpen();});
@@ -4316,9 +4468,14 @@ $("#tabGroup").addEventListener('click', ()=>showAvailTab('group'));
 // === MODERN KARTLI SLOT IZGARALARI (scroll + yapışkan gün sütunu) ===
 function buildProgramGrid(fromRestore=false){
   ensureSlotLabels();
+  ensureLateArrivalHiddenSlots();
   if(!state.program.cells || typeof state.program.cells!=='object') state.program.cells = {};
   const days = state.program.days, S = state.program.slots;
   const wrap = $("#progGridWrap"); wrap.innerHTML='';
+  const info=document.createElement('div');
+  info.className='v411-arrival-info';
+  info.textContent='Gizleme ayarı: İşaretli gün ve ders saatlerinde, GELIS sütunu G olan öğrenciler tüm grupların yeni yoklamalarında görünmez. Boş/E görünür. Firebase Kaydet ile etkinleştirin.';
+  wrap.appendChild(info);
 
   // Scroll Container
   const scrollWrap = document.createElement('div');
@@ -4344,8 +4501,16 @@ function buildProgramGrid(fromRestore=false){
       if(result===null)return;
       const value=result.trim();
       if(value&&!/^(?:[01]\d|2[0-3]):[0-5]\d\s*[-–]\s*(?:[01]\d|2[0-3]):[0-5]\d$/.test(value))return uiAlert('Saat aralığı HH:MM-HH:MM biçiminde olmalıdır.');
+      if(timeRangeIdentity(value)!==timeRangeIdentity(state.program.slotLabels[si]) &&
+        Object.keys(state.program.lateArrivalHiddenSlots||{}).some(k=>k.endsWith('_'+si) && state.program.lateArrivalHiddenSlots[k]===true))
+        return uiAlert('Bu ders saatinde G gizle işaretleri bulunuyor. Saati değiştirmeden önce ilgili işaretleri kaldırın; böylece filtre yanlış saate taşınmaz.');
+      const proposal={...state.program,slotLabels:[...state.program.slotLabels]};
+      proposal.slotLabels[si]=value;
+      const moved=prepareCurrentProgramChange(proposal);
+      if(moved.issues.length)return uiAlert(firstClockIssueMessage(moved.issues,'Saat değişikliği'));
+      state.assignments=moved.assignments;
       state.program.slotLabels[si]=value;
-      renderSlotLabels();
+      renderSlotLabels();refreshProgramDependentViews();
     };
     cell.addEventListener('click',edit);
     cell.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();edit();}});
@@ -4366,14 +4531,36 @@ function buildProgramGrid(fromRestore=false){
 
     for(let si=0; si<S; si++){
       const key = keyDS(di,si);
-      const cell = document.createElement('div'); cell.className='kcell';
-      cell.textContent = state.program.cells[key] || '';
-      cell.title = "Not girmek için tıklayın";
+      const cell = document.createElement('div'); cell.className='kcell v411-program-cell';
+      cell.title = 'Not eklemek için boş alana tıklayın';
+      const note=document.createElement('span');
+      note.className='v411-program-note';
+      note.textContent=state.program.cells[key] || '';
+      const label=document.createElement('label');
+      label.className='v411-late-toggle';
+      label.classList.toggle('is-active',state.program.lateArrivalHiddenSlots[key]===true);
+      label.title='Bu gün ve saatte tüm gruplarda G kodlu öğrencileri yoklamadan gizle';
+      const check=document.createElement('input');
+      check.type='checkbox';
+      check.checked=state.program.lateArrivalHiddenSlots[key]===true;
+      check.setAttribute('aria-label',`${d} ${si+1}. ders: G kodlu öğrencileri gizle`);
+      const caption=document.createElement('span');
+      caption.textContent='G gizle';
+      label.append(check,caption);
+      // Ders notuna tıklama davranışını, kutucuk değişikliğinden ayır.
+      label.addEventListener('click',ev=>ev.stopPropagation());
+      check.addEventListener('change',()=>{
+        if(check.checked) state.program.lateArrivalHiddenSlots[key]=true;
+        else delete state.program.lateArrivalHiddenSlots[key];
+        label.classList.toggle('is-active',check.checked);
+        v410ScaffoldStatus(`${d} ${si+1}. ders için geç gelen filtresi ${check.checked?'açıldı':'kapatıldı'}. Firebase Kaydet ile yayınlayın.`);
+      });
+      cell.append(note,label);
       cell.onclick = async ()=>{
         const val=await v49EditText(`${d} · ${si+1}. ders notu`,state.program.cells[key]||'','Ders notu isteğe bağlıdır.');
         if(val!==null){
           state.program.cells[key]=val.trim();
-          cell.textContent=state.program.cells[key]||'';
+          note.textContent=state.program.cells[key]||'';
         }
       };
       row.appendChild(cell);
@@ -4672,7 +4859,7 @@ function renderAssignCards(){
 }
 
 
-/* ===== V4.10 / Görsel durum göstergeleri (salt okuma) ===== */
+/* ===== V4.12 / Görsel durum göstergeleri (salt okuma) ===== */
 function updateV49Overview(){
   const byId=(id,value)=>{const el=document.getElementById(id);if(el) el.textContent=String(value);};
   byId('v49TeacherCount',state.teachers?.length||0);
@@ -4932,7 +5119,7 @@ function openPrintWindow(title, html){
   </head><body>
     ${html}
     <script>window.onload=()=>{ setTimeout(()=>window.print(), 50); }<\/script>
-  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.10</footer>
+  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.12</footer>
 </body></html>`);
   doc.close();
 }
@@ -5581,7 +5768,7 @@ function printTeachersV2(){
 <!-- Firebase entegrasyonu: program, müsaitlikler, talepler ve atamalar için kaydet/yükle/sil işlemleri -->
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js';
-import { getDatabase, ref, set, get, remove } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js';
+import { getDatabase, ref, set, get, update, remove } from 'https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js';
 
 // Firebase yapılandırması (kullanıcı tarafından sağlandı)
 const firebaseConfig = {
@@ -5672,53 +5859,61 @@ function _sanitizedAssignments(){
   return Array.isArray(s.assignments) ? s.assignments.filter(a=>a && valid.has(a.group)) : [];
 }
 
-// Program için Firebase düğmeleri
-const btnProgSaveFb = document.getElementById('btnProgSaveFb');
-const btnProgLoadFb = document.getElementById('btnProgLoadFb');
-const btnProgDeleteFb = document.getElementById('btnProgDeleteFb');
-if (btnProgSaveFb) {
-  btnProgSaveFb.addEventListener('click', () => {
-    saveDataToFirebase('program', state.program);
-  });
+// V4.12 • Program kaydı: atamapath ile birlikte atomik güncelleme; saat kayması varsa işlemi durdur.
+async function saveProgramSafely(){
+  try{
+    const [programSnap,assignSnap]=await Promise.all([get(ref(db,'program')),get(ref(db,'atamapath'))]);
+    const remoteProgram=programSnap.exists()?programSnap.val():null;
+    const remoteRaw=assignSnap.exists()?assignSnap.val():[];
+    const remoteAssignments=Array.isArray(remoteRaw)?remoteRaw.filter(Boolean):
+      (remoteRaw&&typeof remoteRaw==='object'?Object.values(remoteRaw).filter(Boolean):[]);
+    if(remoteAssignments.length && !programStructureValid(remoteProgram))
+      return uiAlert('Firebase atamaları var ancak önceki programın saatleri okunamadı. Güvenli eşleştirme yapılamadığı için kayıt engellendi.');
+    const mapped=remapAssignmentsByActualTime(remoteAssignments,remoteProgram,state.program);
+    if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Firebase program kaydı'));
+    const availabilitySnap=await get(ref(db,'availability'));
+    const storedAvailability=availabilitySnap.exists()?availabilitySnap.val():null;
+    const adjustedAvailability=storedAvailability&&remoteProgram?
+      mapAvailabilityToProgram(storedAvailability,remoteProgram,state.program):null;
+    // Yerel eski atamalar da yeni programa karşı test edilir; değişiklik sırasında kaybolmaz.
+    const local=remapAssignmentsByActualTime(state.assignments,state.program,state.program);
+    if(local.issues.length)return uiAlert(firstClockIssueMessage(local.issues,'Yerel program kaydı'));
+    await update(ref(db),{program:state.program,
+      ...(remoteAssignments.length?{atamapath:mapped.assignments}:{}),
+      ...(adjustedAvailability?{availability:adjustedAvailability}:{})});
+    uiAlert('Program kaydedildi. Firebase atamaları gerçek saatleriyle korundu.');
+  }catch(err){uiAlert('Firebase program kayıt hatası: '+err.message);}
 }
-if (btnProgLoadFb) {
-  btnProgLoadFb.addEventListener('click', () => {
-    loadDataFromFirebase('program', obj => {
-      // 1. Veri kontrolü
-      if (!obj || !Array.isArray(obj.days) || typeof obj.slots !== 'number') {
-        uiAlert('Geçersiz program verisi veya kayıt yok.');
-        return;
-      }
-
-      // 2. Global state'i güncelle
-      // Modül içinden global state'e erişim için window.state veya direkt state kullanılır 
-      // (1. maddedeki değişikliği yaptıysanız)
-      state.program = obj;
-
-      // 3. Eksik alt objeleri tamamla (Hata önleyici kritik kısım)
-      if (!state.program.cells) state.program.cells = {};
-      if (!Array.isArray(state.program.slotLabels)) state.program.slotLabels = [];
-
-      // 4. Inputları güncelle
-
-      // 5. Gridleri ve görünümü yenile
-      // Global fonksiyonları çağırıyoruz
-      if (typeof buildProgramGrid === 'function') {
-        buildProgramGrid(true);
-        renderSlotLabels();
-        renderV410Scaffold();
-        reconcileAllToProgram(getAssignPolicy());
-        renderAvailGrids();
-        renderAssignCards();
-      }
-    });
-  });
+async function saveAssignmentsSafely(){
+  if(!_ensureGroupsLoadedForSave())return;
+  try{
+    pruneGroupBasedState();
+    const snapshot=await get(ref(db,'program'));
+    const remoteProgram=snapshot.exists()?snapshot.val():null;
+    if(!programStructureValid(remoteProgram))return uiAlert('Önce programı Firebase üzerinden kaydedin. Saat eşleştirmesi için geçerli program gerekli.');
+    const mapped=remapAssignmentsByActualTime(_sanitizedAssignments(),state.program,remoteProgram);
+    if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Firebase atama kaydı'));
+    const mismatch=(state.program.days||[]).some((day,i)=>dayKey(day)!==dayKey(remoteProgram.days[i])) ||
+      Number(state.program.slots)!==Number(remoteProgram.slots)||
+      Array.from({length:state.program.slots},(_,i)=>String(state.program.slotLabels?.[i]||'').trim()).some((s,i)=>s!==String(remoteProgram.slotLabels?.[i]||'').trim());
+    if(mismatch)return uiAlert('Ekrandaki saat programı Firebase ile farklı. Önce Program bölümünde Firebase Kaydet yapın; ardından atamaları kaydedin. Atamalar kaydırılmadı.');
+    await set(ref(db,'atamapath'),mapped.assignments);
+    state.assignments=mapped.assignments;
+    uiAlert('Firebase atamaları gerçek saat bilgileriyle kaydedildi.');
+  }catch(err){uiAlert('Firebase atama kayıt hatası: '+err.message);}
 }
-if (btnProgDeleteFb) {
-  btnProgDeleteFb.addEventListener('click', () => {
-    deleteDataFromFirebase('program');
-  });
-}
+const btnProgSaveFb=document.getElementById('btnProgSaveFb');
+const btnProgLoadFb=document.getElementById('btnProgLoadFb');
+const btnProgDeleteFb=document.getElementById('btnProgDeleteFb');
+if(btnProgSaveFb)btnProgSaveFb.addEventListener('click',saveProgramSafely);
+if(btnProgLoadFb)btnProgLoadFb.addEventListener('click',async()=>{
+  try{
+    const snapshot=await get(ref(db,'program'));
+    if(!snapshot.exists())return uiAlert('Firebase program kaydı bulunamadı.');
+    if(await receiveProgramSafely(snapshot.val()))uiAlert('Firebase programı yüklendi; atamalar güvenli eşleştirildi.');
+  }catch(err){uiAlert('Firebase program yükleme hatası: '+err.message);}
+});
+if(btnProgDeleteFb)btnProgDeleteFb.addEventListener('click',()=>deleteDataFromFirebase('program'));
 
 // Müsaitlik için Firebase düğmeleri (öğretmen paneli)
 const btnAvailSaveFb = document.getElementById('btnAvailSaveFb');
@@ -5810,54 +6005,24 @@ if (btnReqDeleteFb) {
   });
 }
 
-// Atamalar için Firebase düğmeleri
-const btnAssgnSaveFb = document.getElementById('btnAssgnSaveFb');
-const btnAssgnLoadFb = document.getElementById('btnAssgnLoadFb');
-const btnAssgnDeleteFb = document.getElementById('btnAssgnDeleteFb');
-if (btnAssgnSaveFb) {
-  btnAssgnSaveFb.addEventListener('click', () => {
-    if(!_ensureGroupsLoadedForSave()) return;
-    try{ (window.pruneGroupBasedState || pruneGroupBasedState)(); }catch(_){ }
-    saveDataToFirebase('atamapath', _sanitizedAssignments());
-  });
-}
-if (btnAssgnLoadFb) {
-  btnAssgnLoadFb.addEventListener('click', () => {
-    loadDataFromFirebase('atamapath', obj => {
-      const normalized = normalizeAssignmentsAgainstAvailability(Array.isArray(obj) ? obj : [], 'firebase-yukle');
-      if(normalized.error){uiAlert(normalized.error);return;}
-      state.assignments = normalized.assignments;
-      try{ (window.pruneGroupBasedState || pruneGroupBasedState)(); }catch(_){ }
-
-      // Firebase'den yükleyince de "Son Otomatik Atama Raporu" kullanılabilsin
-      state.autoAssignMeta = {
-        prevCount: state.assignments.length,
-        lastRunAt: Date.now(),
-        loadedFromFirebase: true,
-        removedDueToTeacherAvailability: normalized.removed.length
-      };
-      const rep = buildAutoAssignReport(state.autoAssignMeta.prevCount);
-      state.lastAutoAssignReport = rep;
-      const btnRpt = document.getElementById('btnAutoAssignReport');
-      if (btnRpt) btnRpt.disabled = false;
-      syncReportButtons();
-      const btnUn = document.getElementById('btnUnassignedReport');
-      if (btnUn) btnUn.disabled = false;
-      if (typeof onAssignmentsMutated === 'function') onAssignmentsMutated();
-      if (normalized.removed.length) {
-        uiToast(`${normalized.removed.length} atama kural denetiminden geçmedi. Nedenleri Son Rapor’da görebilirsiniz.`, { tone:'warn', title:'Firebase yükleme filtrelendi' });
-      }
-    });
-  });
-}
-if (btnAssgnDeleteFb) {
-  btnAssgnDeleteFb.addEventListener('click', () => {
-    deleteDataFromFirebase('atamapath');
-  });
-}
+// Atamalar: eski saat verisi yoksa kullanıcı açıkça doğrulamadan kayıtlar kullanılmaz.
+const btnAssgnSaveFb=document.getElementById('btnAssgnSaveFb');
+const btnAssgnLoadFb=document.getElementById('btnAssgnLoadFb');
+const btnAssgnDeleteFb=document.getElementById('btnAssgnDeleteFb');
+if(btnAssgnSaveFb)btnAssgnSaveFb.addEventListener('click',saveAssignmentsSafely);
+if(btnAssgnLoadFb)btnAssgnLoadFb.addEventListener('click',async()=>{
+  try{
+    const snapshot=await get(ref(db,'atamapath'));
+    if(!snapshot.exists())return uiAlert('Firebase atama kaydı bulunamadı.');
+    const raw=snapshot.val();
+    const incoming=Array.isArray(raw)?raw.filter(Boolean):(raw&&typeof raw==='object'?Object.values(raw).filter(Boolean):[]);
+    if(await receiveAssignmentsSafely(incoming,'firebase-yukle'))uiAlert('Firebase atamaları saatleri kontrol edilerek yüklendi.');
+  }catch(err){uiAlert('Firebase atama yükleme hatası: '+err.message);}
+});
+if(btnAssgnDeleteFb)btnAssgnDeleteFb.addEventListener('click',()=>deleteDataFromFirebase('atamapath'));
 
 </script>
 
-<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.10</footer>
+<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.12</footer>
 </body>
 </html>
