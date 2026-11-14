@@ -1677,6 +1677,7 @@ tbody tr:hover td{background:#f8fbff}
 #step2 #progGridWrap .v410-slot-head-edit{cursor:pointer}
 #step2 #progGridWrap .v410-slot-head-edit:hover,#step2 #progGridWrap .v410-slot-head-edit:focus-visible{outline:2px solid #2454d4;outline-offset:-2px}
 #step2 .v410-savebar{display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end}
+#step2 .v410-new-program-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
 #step2 .v410-savebar .btn-group{padding:8px 10px}
 #step4 .v410-req-nav{display:flex;align-items:center;gap:6px}
 #step4 .v410-req-nav label{display:flex;flex-direction:column;gap:4px;font-weight:750}
@@ -1807,6 +1808,10 @@ tbody tr:hover td{background:#f8fbff}
           </div>
           <div class="mini muted">Her basışta yalnızca yazdığınız saat eklenir. Başlangıç ve süreyi sonraki ders için değiştirebilirsiniz.</div>
         </div>
+      </div>
+      <div class="v410-new-program-bar">
+        <button type="button" class="btn ghost sm" id="v410NewProgram">↻ Yeni Program Oluştur</button>
+        <span class="mini muted">Mevcut saatleri sıfırdan düzenlemek için. Önce yerel yedek alınır; Firebase verileri Kaydet seçilmeden değişmez.</span>
       </div>
       <div id="v410ScaffoldStatus" class="v410-status" role="status" aria-live="polite">Gün, saat sayısı ve saat aralıkları doğrudan tabloya işlenir.</div>
     </div>
@@ -2569,6 +2574,56 @@ function firstClockIssueMessage(issues, context='Saat eşleştirmesi'){
 function prepareCurrentProgramChange(target){
   return remapAssignmentsByActualTime(state.assignments,state.program,target);
 }
+// Aynı saat birden fazla ders başlığına yazılırsa mevcut atamalar belirsizleşir.
+function programClockValidationError(program){
+  const labels=Array.isArray(program?.slotLabels)?program.slotLabels:[];
+  const seen=new Set();
+  for(let i=0;i<Number(program?.slots||0);i++){
+    const raw=String(labels[i]||'').trim();
+    if(!raw)continue;
+    const clock=timeRangeIdentity(raw);
+    if(!clock)return `${i+1}. ders saati geçersiz. HH:MM-HH:MM biçiminde, bitişi başlangıçtan sonra olan bir saat girin.`;
+    if(seen.has(clock))return `${clock} saat aralığı birden fazla derste kullanılamaz.`;
+    seen.add(clock);
+  }
+  return '';
+}
+// Saatler bilinçli olarak düzenlenebilir. Eşleşen atamalar aynen korunur;
+// eşleşmeyenler ancak kullanıcı onayı ve JSON yedeklemesiyle yerelden kaldırılır.
+async function resolveLocalProgramChange(target, context='Program düzenleme', {fillEmptySlotIndex=-1}={}){
+  const clockError=programClockValidationError(target);
+  if(clockError){uiAlert(clockError);return null;}
+  let mapped=prepareCurrentProgramChange(target);
+  if(mapped.issues.length && fillEmptySlotIndex>=0){
+    const oldLabel=timeForSlot(state.program,fillEmptySlotIndex);
+    const newLabel=timeForSlot(target,fillEmptySlotIndex);
+    const unlabeled=state.assignments.filter(a=>Number(a.slot)===fillEmptySlotIndex &&
+      !timeRangeIdentity(a.slotTime) && !oldLabel);
+    if(unlabeled.length && newLabel){
+      const bind=await uiConfirm(
+        `${fillEmptySlotIndex+1}. dersin daha önce saat aralığı tanımlanmamış. Bu derse bağlı ${unlabeled.length} yerel atama bulunuyor.\n\nBu atamaların yeni girdiğiniz ${newLabel} saatine ait olduğunu onaylıyor musunuz? Onaylarsanız aynı gün ve ders sırasındaki atamalar korunur.`,
+        {title:'Saati olmayan atamaları eşleştir',okText:'Evet, bu saate bağla',cancelText:'Emin değilim'});
+      if(bind){
+        const prepared=state.assignments.map(a=>
+          Number(a.slot)===fillEmptySlotIndex && !timeRangeIdentity(a.slotTime) && !oldLabel
+            ? {...a,slotTime:newLabel,dayName:String(a.dayName||state.program.days[Number(a.day)]||'').trim()}
+            : a);
+        mapped=remapAssignmentsByActualTime(prepared,state.program,target);
+      }
+    }
+  }
+  if(!mapped.issues.length)return mapped;
+  const removed=state.assignments.length-mapped.assignments.length;
+  const examples=mapped.issues.slice(0,3).join('\n• ');
+  const approved=await uiConfirm(
+    `${context} için ${mapped.issues.length} eşleştirme sorunu var.\n• ${examples}\n\n${removed} uyumsuz YEREL atama kaldırılacak; ${mapped.assignments.length} eşleşen atama korunacak. İşlemden önce program, müsaitlikler ve tüm atamalar JSON dosyası olarak yedeklenecek.\n\nFirebase verileri bu işlemde değiştirilmez. Devam edilsin mi?`,
+    {title:'Saatleri değiştir / uyumsuz atamaları ayır',okText:'Yedekle ve değiştir',cancelText:'İptal',tone:'danger'});
+  if(!approved)return null;
+  download('ders-programi-degisiklik-oncesi-yedek.json',{
+    program:state.program,availability:state.availability,assignments:state.assignments
+  });
+  return mapped;
+}
 // Müsaitlikteki gün/saat seçimleri de yeni programa saat bazında taşınır.
 function mapAvailabilityToProgram(availability, source, target){
   const result={teachers:{},groups:{}};
@@ -2608,9 +2663,9 @@ function normalizeIncomingProgram(obj){
 async function receiveProgramSafely(raw){
   if(!programStructureValid(raw))return uiAlert('Geçersiz program: günler, ders sayısı ve saat başlıklarını kontrol edin.');
   const next=normalizeIncomingProgram(raw);
-  const mapped=prepareCurrentProgramChange(next);
-  if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Program yükleme'));
-  // Eski programdaki atamalar silinmeden gerçek saatlerine taşınır.
+  const mapped=await resolveLocalProgramChange(next,'Program yükleme');
+  if(!mapped)return false;
+  // Eşleşen atamalar gerçek saatlerine taşınır, uyumsuzlar yalnızca onayla ayrılır.
   const nextAvailability=mapAvailabilityToProgram(state.availability,state.program,next);
   state.program=next;state.assignments=mapped.assignments;state.availability=nextAvailability;
   ensureLateArrivalHiddenSlots();
@@ -2715,8 +2770,8 @@ async function v410ChangeProgram(days,slots){
   const droppedDays=oldDays.map((d,i)=>!newDaySet.has(norm(d))?i:-1).filter(i=>i>=0);
   const shrinking=slots<previous.slots;
   const proposal={...previous,days,slots,slotLabels:(previous.slotLabels||[]).slice(0,slots)};
-  const safe=prepareCurrentProgramChange(proposal);
-  if(safe.issues.length){uiAlert(firstClockIssueMessage(safe.issues,'Program düzenleme'));return false;}
+  const safe=await resolveLocalProgramChange(proposal,'Gün / ders sayısı değişikliği');
+  if(!safe)return false;
   const lost=0;
   const lostNotes=Object.keys(previous.cells||{}).filter(k=>{
     const m=/^(\d+)[,_:\-](\d+)$/.exec(k);
@@ -2731,11 +2786,32 @@ async function v410ChangeProgram(days,slots){
     const ok=await uiConfirm(`Bu değişiklik ${lost} atamayı, ${lostNotes} program notunu, ${lostLabels} saat etiketini ve ${lostArrival} geç geliş filtresini kaldıracak. Devam edilsin mi?`,{title:'Programı küçült',okText:'Değiştir',cancelText:'Vazgeç'});
     if(!ok)return false;
   }
-  if(!applyProgramDefinition(days,slots))return false;
+  if(!applyProgramDefinition(days,slots,{mappedAssignments:safe.assignments}))return false;
   v410ScaffoldStatus('Değişiklik tabloya uygulandı. JSON veya Firebase için Kaydet kullanın.');
   return true;
 }
+async function startNewLocalProgram(){
+  const count=state.assignments.length;
+  const approved=await uiConfirm(
+    `Yeni program oluşturulursa ekrandaki saatler, ders notları, geç geliş filtreleri ve yerel müsaitlikler başlangıç durumuna döner.${count?` ${count} yerel atama da temizlenir.`:''}\n\nİşlemden önce tüm yerel verilerin JSON yedeği indirilir. Firebase'deki program, atamalar, talepler ve müsaitlikler bu aşamada DEĞİŞTİRİLMEZ.\n\nSeçili günler korunarak 8 boş ders saatiyle başlansın mı?`,
+    {title:'Yeni ders programı',okText:'Yedekle ve yeni program aç',cancelText:'Vazgeç',tone:'danger'});
+  if(!approved)return;
+  download('yeni-program-oncesi-tam-yedek.json',{
+    program:state.program,availability:state.availability,assignments:state.assignments,
+    requests:state.requests
+  });
+  state.program={days:[...state.program.days],slots:8,slotLabels:Array(8).fill(''),cells:{},lateArrivalHiddenSlots:{}};
+  state.assignments=[];
+  state.availability={teachers:{},groups:{}};
+  state.lastAutoAssignReport=null;
+  state.autoAssignMeta=null;
+  reconcileAllToProgram('keep');
+  renderSlotLabels();renderV410Scaffold();refreshProgramDependentViews();
+  v410ScaffoldStatus('Yeni boş program açıldı. Saatleri ekleyin, ardından Firebase Kaydet ile yayınlayın.');
+  uiToast('Yerel yedek indirildi. Firebase kayıtları değiştirilmedi.','success','Yeni program hazır');
+}
 function initV410Scaffold(){
+  $('#v410NewProgram').addEventListener('click',startNewLocalProgram);
   $('#v410AddCustomDay').addEventListener('click',async()=>{
     const input=$('#v410CustomDay'),day=input.value.trim();
     if(!day)return uiAlert('Eklemek istediğiniz günün adını girin.');
@@ -2757,7 +2833,7 @@ function initV410Scaffold(){
     if(!match||!Number.isInteger(duration)||duration<5||duration>180)
       return uiAlert('Başlangıç saati ve ders süresi (5–180 dk) geçerli olmalıdır.');
     const from=+match[1]*60 + +match[2],end=from+duration;
-    if(end>1440)return uiAlert('Ders saati gece yarısını geçemez.');
+    if(end>=1440)return uiAlert('Ders saati 24:00 veya sonrasına taşamaz.');
     const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
     const label=fmt(from)+'-'+fmt(end);
     ensureSlotLabels();
@@ -2770,8 +2846,8 @@ function initV410Scaffold(){
     }
     const proposal={...state.program,slotLabels:[...state.program.slotLabels]};
     proposal.slotLabels[target]=label;
-    const safe=prepareCurrentProgramChange(proposal);
-    if(safe.issues.length)return uiAlert(firstClockIssueMessage(safe.issues,'Saat ekleme'));
+    const safe=await resolveLocalProgramChange(proposal,'Saat ekleme',{fillEmptySlotIndex:target});
+    if(!safe)return;
     state.assignments=safe.assignments;
     state.program.slotLabels[target]=label;
     renderSlotLabels();renderV410Scaffold();refreshProgramDependentViews();
@@ -2805,7 +2881,7 @@ function reconcileAllToProgram(policy='keep', options={}){
 
 /* V4.12 / Program güncelleme işlemi: gün sırasını anahtarlarla eşleştir.
    Bu fonksiyon salt çizim sırasında çağrılmaz; yalnızca Güncelle düğmesi çalıştırır. */
-function applyProgramDefinition(newDays=state.program.days,newSlots=state.program.slots){
+function applyProgramDefinition(newDays=state.program.days,newSlots=state.program.slots,options={}){
   const old = state.program;
   const previousDays = Array.isArray(old.days) ? [...old.days] : [];
   newDays = newDays.map(d=>String(d).trim()).filter(Boolean);
@@ -2830,6 +2906,12 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
       if(oldArrival[keyDS(oldIndex,slot)]===true) nextArrival[keyDS(d,slot)]=true;
     }
   }
+  // Önce doğrula; hata halinde eski müsaitlik tablolarına dokunma.
+  const before=state.assignments.length;
+  const moved=Array.isArray(options.mappedAssignments)?
+    {assignments:options.mappedAssignments,issues:[]}:
+    remapAssignmentsByActualTime(state.assignments,old,{...old,days:newDays,slots:newSlots,slotLabels:(old.slotLabels||[]).slice(0,newSlots)});
+  if(moved.issues.length){uiAlert(firstClockIssueMessage(moved.issues,'Program güncelleme'));return false;}
   for(const type of ['teachers','groups']){
     const source = state.availability?.[type] || {};
     for(const id of Object.keys(source)){
@@ -2840,9 +2922,6 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
       });
     }
   }
-  const before=state.assignments.length;
-  const moved=remapAssignmentsByActualTime(state.assignments,old,{...old,days:newDays,slots:newSlots,slotLabels:(old.slotLabels||[]).slice(0,newSlots)});
-  if(moved.issues.length){uiAlert(firstClockIssueMessage(moved.issues,'Program güncelleme'));return false;}
   state.assignments=moved.assignments;
   state.program.days=newDays;
   state.program.slots=newSlots;
@@ -4501,15 +4580,28 @@ function buildProgramGrid(fromRestore=false){
       if(result===null)return;
       const value=result.trim();
       if(value&&!/^(?:[01]\d|2[0-3]):[0-5]\d\s*[-–]\s*(?:[01]\d|2[0-3]):[0-5]\d$/.test(value))return uiAlert('Saat aralığı HH:MM-HH:MM biçiminde olmalıdır.');
-      if(timeRangeIdentity(value)!==timeRangeIdentity(state.program.slotLabels[si]) &&
-        Object.keys(state.program.lateArrivalHiddenSlots||{}).some(k=>k.endsWith('_'+si) && state.program.lateArrivalHiddenSlots[k]===true))
-        return uiAlert('Bu ders saatinde G gizle işaretleri bulunuyor. Saati değiştirmeden önce ilgili işaretleri kaldırın; böylece filtre yanlış saate taşınmaz.');
+      const hiddenKeys=Object.keys(state.program.lateArrivalHiddenSlots||{}).filter(k=>
+        k.endsWith('_'+si) && state.program.lateArrivalHiddenSlots[k]===true);
+      let clearHidden=false;
+      if(timeRangeIdentity(value)!==timeRangeIdentity(state.program.slotLabels[si]) && hiddenKeys.length){
+        const keep=await uiConfirm(
+          `Bu ders saatinde ${hiddenKeys.length} gün için G kodlu öğrencileri gizleme işareti bulunuyor. Yeni saat aralığında da bu filtreler geçerli olacak mı?`,
+          {title:'Geç geliş filtresi',okText:'Filtreleri koru',cancelText:'Diğer seçenek'});
+        if(!keep){
+          const clear=await uiConfirm(
+            'Saat değiştirilsin ve bu derse ait eski G gizleme işaretleri kaldırılsın mı?',
+            {title:'Eski G filtrelerini kaldır',okText:'Filtreleri kaldır, saati değiştir',cancelText:'Vazgeç'});
+          if(!clear)return;
+          clearHidden=true;
+        }
+      }
       const proposal={...state.program,slotLabels:[...state.program.slotLabels]};
       proposal.slotLabels[si]=value;
-      const moved=prepareCurrentProgramChange(proposal);
-      if(moved.issues.length)return uiAlert(firstClockIssueMessage(moved.issues,'Saat değişikliği'));
+      const moved=await resolveLocalProgramChange(proposal,'Saat değişikliği',{fillEmptySlotIndex:si});
+      if(!moved)return;
       state.assignments=moved.assignments;
       state.program.slotLabels[si]=value;
+      if(clearHidden)hiddenKeys.forEach(k=>delete state.program.lateArrivalHiddenSlots[k]);
       renderSlotLabels();refreshProgramDependentViews();
     };
     cell.addEventListener('click',edit);
@@ -5859,30 +5951,65 @@ function _sanitizedAssignments(){
   return Array.isArray(s.assignments) ? s.assignments.filter(a=>a && valid.has(a.group)) : [];
 }
 
-// V4.12 • Program kaydı: atamapath ile birlikte atomik güncelleme; saat kayması varsa işlemi durdur.
+// Program ve atamalar tek çok-konumlu işlemde güncellenir. Silinmiş eski program,
+// yeni saatlerin kurulmasını engellemez: uyumsuz atamalar açık onayla yedeklenir.
+let programSaveInProgress=false;
 async function saveProgramSafely(){
+  if(programSaveInProgress)return;
+  const button=document.getElementById('btnProgSaveFb');
+  programSaveInProgress=true;
+  if(button)button.disabled=true;
   try{
-    const [programSnap,assignSnap]=await Promise.all([get(ref(db,'program')),get(ref(db,'atamapath'))]);
+    if(!programStructureValid(state.program))return uiAlert('Önce geçerli bir ders programı oluşturun.');
+    const clockError=programClockValidationError(state.program);
+    if(clockError)return uiAlert(clockError);
+    const local=await resolveLocalProgramChange(state.program,'Yerel program kaydı');
+    if(!local)return;
+    const [programSnap,assignSnap,availabilitySnap]=await Promise.all([
+      get(ref(db,'program')),get(ref(db,'atamapath')),get(ref(db,'availability'))
+    ]);
     const remoteProgram=programSnap.exists()?programSnap.val():null;
     const remoteRaw=assignSnap.exists()?assignSnap.val():[];
+    if(remoteRaw && !Array.isArray(remoteRaw) && typeof remoteRaw!=='object')
+      return uiAlert('Firebase atama kayıt biçimi beklenmedik. Veri korunarak işlem durduruldu.');
     const remoteAssignments=Array.isArray(remoteRaw)?remoteRaw.filter(Boolean):
       (remoteRaw&&typeof remoteRaw==='object'?Object.values(remoteRaw).filter(Boolean):[]);
-    if(remoteAssignments.length && !programStructureValid(remoteProgram))
-      return uiAlert('Firebase atamaları var ancak önceki programın saatleri okunamadı. Güvenli eşleştirme yapılamadığı için kayıt engellendi.');
-    const mapped=remapAssignmentsByActualTime(remoteAssignments,remoteProgram,state.program);
-    if(mapped.issues.length)return uiAlert(firstClockIssueMessage(mapped.issues,'Firebase program kaydı'));
-    const availabilitySnap=await get(ref(db,'availability'));
+    const hasRemoteProgram=programStructureValid(remoteProgram);
+    // Silinmiş eski programda her atamanın gün/saat kimliği bağımsız kontrol edilir.
+    // Kimliği doğru olan kayıtlar korunur; yalnızca eşleşmeyenler onayla ayıklanabilir.
+    const mapped=remoteAssignments.length?
+      remapAssignmentsByActualTime(remoteAssignments,hasRemoteProgram?remoteProgram:null,state.program):
+      {assignments:[],issues:[]};
+    const clearingOldAssignments=mapped.issues.length>0;
+    if(clearingOldAssignments){
+      const samples=mapped.issues.slice(0,3).join('\n• ');
+      const removedCount=remoteAssignments.length-mapped.assignments.length;
+      const approved=await uiConfirm(
+        `Firebase'de ${remoteAssignments.length} eski atama var; ${mapped.issues.length} saat eşleştirme sorunu tespit edildi.\n• ${samples}\n\n${mapped.assignments.length} uyumlu atama korunacak, ${removedCount} uyumsuz atama ise eski atamaların JSON yedeği alındıktan sonra Firebase'den çıkarılacak. YENİ program kaydedilecek. Diğer Firebase verileri ve kurallar korunur.`,
+        {title:'Eski Firebase atamaları',okText:'Yedekle, ayıkla ve kaydet',cancelText:'İptal — verileri koru',tone:'danger'});
+      if(!approved)return;
+      download('firebase-eski-atamalar-yedek.json',{
+        program:remoteProgram,assignments:remoteAssignments,
+        availability:availabilitySnap.exists()?availabilitySnap.val():null
+      });
+    }
     const storedAvailability=availabilitySnap.exists()?availabilitySnap.val():null;
-    const adjustedAvailability=storedAvailability&&remoteProgram?
+    // Kaynak program bilinmiyorsa müsaitlikleri indisle taşımak yanlış saati işaretleyebilir.
+    // Yerleşik müsaitlikler korunur; kullanıcı dilerse ayrı panelden yeniden tanımlar.
+    const adjustedAvailability=storedAvailability&&hasRemoteProgram?
       mapAvailabilityToProgram(storedAvailability,remoteProgram,state.program):null;
-    // Yerel eski atamalar da yeni programa karşı test edilir; değişiklik sırasında kaybolmaz.
-    const local=remapAssignmentsByActualTime(state.assignments,state.program,state.program);
-    if(local.issues.length)return uiAlert(firstClockIssueMessage(local.issues,'Yerel program kaydı'));
-    await update(ref(db),{program:state.program,
-      ...(remoteAssignments.length?{atamapath:mapped.assignments}:{}),
-      ...(adjustedAvailability?{availability:adjustedAvailability}:{})});
-    uiAlert('Program kaydedildi. Firebase atamaları gerçek saatleriyle korundu.');
+    const changes={program:state.program};
+    if(remoteAssignments.length)changes.atamapath=mapped.assignments.length?mapped.assignments:null;
+    if(adjustedAvailability)changes.availability=adjustedAvailability;
+    await update(ref(db),changes);
+    state.assignments=local.assignments;
+    if(clearingOldAssignments){
+      uiToast('Yeni program kaydedildi. Uyumsuz Firebase atamaları onayınızla ayıklandı, uyumlu atamalar korundu.','success','Program kaydedildi');
+    }else{
+      uiToast('Program kaydedildi. Eşleşen Firebase atamaları korundu.','success','Program kaydedildi');
+    }
   }catch(err){uiAlert('Firebase program kayıt hatası: '+err.message);}
+  finally{programSaveInProgress=false;if(button)button.disabled=false;}
 }
 async function saveAssignmentsSafely(){
   if(!_ensureGroupsLoadedForSave())return;
@@ -5913,7 +6040,17 @@ if(btnProgLoadFb)btnProgLoadFb.addEventListener('click',async()=>{
     if(await receiveProgramSafely(snapshot.val()))uiAlert('Firebase programı yüklendi; atamalar güvenli eşleştirildi.');
   }catch(err){uiAlert('Firebase program yükleme hatası: '+err.message);}
 });
-if(btnProgDeleteFb)btnProgDeleteFb.addEventListener('click',()=>deleteDataFromFirebase('program'));
+if(btnProgDeleteFb)btnProgDeleteFb.addEventListener('click',async()=>{
+  const approved=await uiConfirm(
+    `Yalnızca Firebase'deki ders programı silinecek. Firebase atamaları, müsaitlikler ve talepler korunacak.\n\nSilme işleminden sonra mevcut saatleri değiştirebilir veya “Yeni Program Oluştur” seçeneğini kullanabilirsiniz. Eski atamalar yeni saatlerle uyumsuzsa kaydetme sırasında ayrıca onay istenir.`,
+    {title:'Firebase ders programını sil',okText:'Programı sil',cancelText:'Vazgeç',tone:'danger'});
+  if(!approved)return;
+  try{
+    await remove(ref(db,'program'));
+    uiToast('Firebase programı silindi. Ekrandaki saatler duruyor; yeni saatler için “Yeni Program Oluştur” kullanılabilir.','success','Program silindi');
+    v410ScaffoldStatus('Firebase programı silindi. Yeni saatler ekleyebilir veya Yeni Program Oluştur ile sıfırdan başlayabilirsiniz.');
+  }catch(err){uiAlert('Firebase program silme hatası: '+err.message);}
+});
 
 // Müsaitlik için Firebase düğmeleri (öğretmen paneli)
 const btnAvailSaveFb = document.getElementById('btnAvailSaveFb');
