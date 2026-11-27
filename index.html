@@ -1704,14 +1704,27 @@ tbody tr:hover td{background:#f8fbff}
 .load-issue-actions{display:flex;gap:6px;flex-wrap:wrap}
 #loadIssueNav{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:10px;background:#fff;color:#0f172a;border:1px solid #f59e0b;border-radius:14px;box-shadow:0 8px 30px #0003;width:max-content;max-width:94vw;box-sizing:border-box}
 .load-issue-focus{outline:3px solid #f59e0b!important;outline-offset:-3px;scroll-margin:20px;box-shadow:0 0 0 3px #fef3c7!important}
-.teacher-plan{color:#0f172a;background:white;padding:10px;border:1px solid #e2e8f0;border-radius:12px}
-.teacher-plan h3{margin:0 0 5px}.teacher-plan .tp-summary{font-weight:700;margin:8px 0}
-.teacher-plan-scroll{overflow-x:auto}.teacher-plan table{border-collapse:collapse;border-spacing:0;width:100%;table-layout:fixed;min-width:600px;font-size:12px}
-.teacher-plan th,.teacher-plan td{border:1px solid #94a3b8;padding:6px 4px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;position:static;color:#0f172a}
-.teacher-plan th{background:#f1f5f9}.teacher-plan .tp-day{width:86px;text-align:left}.teacher-plan .tp-count{width:55px}
-.teacher-plan .tp-free{background:#dcfce7;color:#166534}.teacher-plan .tp-closed{background:#f1f5f9;color:#475569}.teacher-plan .tp-lesson{background:#dbeafe;color:#1e3a8a;font-weight:700}.teacher-plan .tp-invalid{background:#fef3c7;color:#92400e}.teacher-plan small{display:block;font-size:10px;font-weight:400}
+/* Öğretmen planı: ekran ve baskı için tek semantik tablo, ayrı görsel kurallar. */
+#teacherPlanPanel{padding:20px;border-radius:18px;border:1px solid #dce3ed;background:#fff;box-shadow:0 6px 24px #0f172a0a}
+.tp-panel-heading{display:flex;align-items:flex-start;gap:12px}.tp-panel-icon{display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border-radius:12px;background:#eef2ff;color:#3730a3}.tp-panel-icon svg{width:24px;height:24px}.tp-panel-heading h3{font-size:19px;margin:0 0 3px}.tp-panel-heading p{margin:0;color:#64748b;font-size:13px}
+.tp-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid #e2e8f0;margin-bottom:16px}.tp-controls label{display:grid;gap:5px;font-weight:700;font-size:12px;flex:1;max-width:480px;min-width:0}.tp-controls select{box-sizing:border-box;width:100%;min-width:0}.tp-controls button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px}.tp-controls svg{width:18px;height:18px}.tp-empty{padding:30px 12px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:12px;background:#f8fafc}
+.teacher-plan{color:#0f172a;background:#fff;padding:18px;border:1px solid #dce3ed;border-radius:14px;font-variant-numeric:tabular-nums;box-sizing:border-box}
+.tp-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;border-bottom:2px solid #334155;padding-bottom:12px;margin-bottom:14px}.tp-brand{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:#475569}.teacher-plan h3{font-size:22px;line-height:1.2;margin:4px 0 0;letter-spacing:-.025em}.tp-person{min-width:160px;text-align:right;overflow-wrap:anywhere}.tp-person b{display:block;font-size:17px}.tp-person span{color:#475569;font-size:12px}
+.tp-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 14px}.tp-stat{border:1px solid #dce3ed;border-radius:10px;background:#f8fafc;padding:8px 10px}.tp-stat span{display:block;font-size:11px;color:#475569;font-weight:650}.tp-stat b{font-size:23px;line-height:1.3;font-weight:800}.tp-stat:first-child{background:#eef2ff;border-color:#c7d2fe;color:#3730a3}
+.teacher-plan-scroll{overflow-x:auto;border:1px solid #dce3ed;border-radius:10px}.teacher-plan table{border-collapse:collapse;border-spacing:0;width:100%;table-layout:fixed;min-width:var(--tp-min,600px);font-size:12px;margin:0}.teacher-plan caption{text-align:left;font-size:12px;font-weight:700;color:#475569;padding:8px 10px;background:#f8fafc}
+.teacher-plan th,.teacher-plan td{border:1px solid #dce3ed;padding:9px 5px;text-align:center;vertical-align:middle;overflow-wrap:anywhere;position:static;color:#0f172a;line-height:1.25}.teacher-plan thead th{background:#e9eef5;font-weight:800}.teacher-plan .tp-day{width:86px;text-align:left;background:#f8fafc}.teacher-plan .tp-count{width:50px;background:#f8fafc}.teacher-plan tfoot th{background:#f1f5f9;font-weight:800}.teacher-plan .tp-free{background:#ecfdf5;color:#166534}.teacher-plan .tp-closed{background:#f8fafc;color:#64748b}.teacher-plan .tp-lesson{background:#eff6ff;color:#1e3a8a;font-weight:750}.teacher-plan .tp-invalid{background:#fff7ed;color:#92400e;font-weight:750}.teacher-plan small{display:block;font-size:10px;font-weight:500;margin-top:3px}.tp-state{display:block;font-size:10px;font-weight:750;letter-spacing:.01em}.tp-footer{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px;font-size:11px;color:#475569}.tp-footer p{margin:0;flex:1 1 300px}.tp-legend{display:flex;flex-wrap:wrap;gap:10px}.tp-legend span{display:inline-flex;align-items:center;gap:5px}.tp-legend i{width:10px;height:10px;border:1px solid #94a3b8;border-radius:2px;display:inline-block}.tp-legend .tp-lesson-key{background:#dbeafe}.tp-legend .tp-free-key{background:#dcfce7}.tp-legend .tp-closed-key{background:#f1f5f9}.tp-legend .tp-invalid-key{background:#ffedd5}
+@media(max-width:650px){#teacherPlanPanel,.teacher-plan{padding:12px}.tp-person{text-align:left}.tp-controls label,.tp-controls button{flex:1 1 100%;max-width:none}.teacher-plan h3{font-size:19px}}
 @page teacherPlanPage{size:A4 landscape;margin:10mm}
-@media print{#tempPrintArea .teacher-plan{page:teacherPlanPage;border:0;padding:0;border-radius:0}#tempPrintArea .teacher-plan-scroll{overflow:visible}#tempPrintArea .teacher-plan table{min-width:0;font-size:10px}#tempPrintArea .teacher-plan th,#tempPrintArea .teacher-plan td{padding:5px 3px;border-color:#333;background:#fff;color:#111}#tempPrintArea .teacher-plan .tp-free{background:#f1f5f9}#tempPrintArea .teacher-plan .tp-closed{color:#555}#tempPrintArea .teacher-plan tr{break-inside:avoid}#tempPrintArea .teacher-plan thead{display:table-header-group}}
+@media print{
+  body.print-unassigned:has(#tempPrintArea .teacher-plan){height:auto;margin:0;color:#111;background:#fff}
+  #tempPrintArea .teacher-plan{page:teacherPlanPage;border:0;padding:0;border-radius:0;color:#111;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  #tempPrintArea .tp-header{border-bottom:1.5pt solid #111;padding-bottom:3mm;margin-bottom:3mm;break-inside:avoid}
+  #tempPrintArea .tp-brand{color:#333;font-size:9pt}#tempPrintArea .teacher-plan h3{font-size:17pt}#tempPrintArea .tp-person b{font-size:13pt}#tempPrintArea .tp-person span{font-size:9pt;color:#333}
+  #tempPrintArea .tp-summary{grid-template-columns:repeat(4,minmax(0,1fr));gap:2mm;margin-bottom:3mm;break-inside:avoid}#tempPrintArea .tp-stat,#tempPrintArea .tp-stat:first-child{background:#fff;border:0.6pt solid #aaa;border-radius:2mm;padding:2mm 3mm;color:#111}#tempPrintArea .tp-stat span{color:#333;font-size:8pt}#tempPrintArea .tp-stat b{font-size:15pt}
+  #tempPrintArea .teacher-plan-scroll{overflow:visible;border:0;border-radius:0}#tempPrintArea .teacher-plan table{min-width:0;font-size:9pt}#tempPrintArea .teacher-plan caption{font-size:9pt;padding:1.5mm 0;background:#fff;color:#333}
+  #tempPrintArea .teacher-plan th,#tempPrintArea .teacher-plan td{padding:2mm 1mm;border:0.55pt solid #888;background:#fff;color:#111;line-height:1.25}#tempPrintArea .teacher-plan .tp-day{width:22mm}#tempPrintArea .teacher-plan .tp-count{width:16mm;white-space:nowrap}#tempPrintArea .teacher-plan thead th,#tempPrintArea .teacher-plan tfoot th{background:#ededed}#tempPrintArea .teacher-plan .tp-lesson{font-weight:800;border-top:1pt solid #555}#tempPrintArea .teacher-plan .tp-free{color:#333}#tempPrintArea .teacher-plan .tp-closed{background:#f3f3f3;color:#555}#tempPrintArea .teacher-plan .tp-invalid{border:1pt dashed #444}#tempPrintArea .teacher-plan small,#tempPrintArea .tp-state{font-size:7.5pt;color:#333}#tempPrintArea .teacher-plan tr{break-inside:avoid;page-break-inside:avoid}#tempPrintArea .teacher-plan thead{display:table-header-group}#tempPrintArea .teacher-plan tfoot{display:table-row-group}#tempPrintArea .tp-footer{font-size:8pt;color:#333;break-inside:avoid;margin-top:3mm}#tempPrintArea .tp-legend{display:none}
+}
+
 </style>
 </head>
 <body>
@@ -2016,7 +2029,7 @@ tbody tr:hover td{background:#f8fbff}
             <input type="checkbox" id="chkRelaxConsecutive" checked style="width:18px;height:18px" />
             <span>Daha fazla ders karşılamak için ardışık branş kuralını esnet</span>
           </label>
-          <label class="assign-option-label"><input type="checkbox" id="chkAutoJoint" checked><span>Aynı sınıf/şubede en fazla 2 grubu birleştir</span></label>
+          <label class="assign-option-label"><input type="checkbox" id="chkAutoJoint" autocomplete="off"><span>Aynı sınıf/şubede en fazla 2 grubu birleştir</span></label>
         </div>
         <div class="btn-group" aria-label="Grup filtresi">
           <span class="gtitle">Filtre</span>
@@ -2035,6 +2048,8 @@ tbody tr:hover td{background:#f8fbff}
           <button class="btn ghost" id="btnAssgnExport">Dışa Aktar</button>
           <input id="fileAssgnImport" type="file" accept="application/json" hidden />
           <button class="btn ghost" id="btnAssgnImport">İçeri Al</button>
+          <input id="fileLoadIssuesImport" type="file" accept=".json,application/json" hidden />
+          <button class="btn ghost" id="btnLoadIssuesImport" title="Sorunlu kayıtları mevcut atamaları silmeden yeniden denetle">Sorunlu Kayıtları JSON Yükle</button>
         </div>
         <div class="btn-group" aria-label="Toplu işlemler">
           <span class="gtitle">Toplu</span>
@@ -2104,10 +2119,10 @@ tbody tr:hover td{background:#f8fbff}
       </div>
     </div>
     <div class="card no-print" id="teacherPlanPanel">
-      <h3>Öğretmen Ders Planı Raporu</h3>
-      <div class="row" style="margin:10px 0">
-        <label>Öğretmen seç<br><select id="teacherPlanSelect" aria-label="Rapor için öğretmen seçin"></select></label>
-        <button type="button" class="btn" id="btnTeacherPlanPrint" disabled>Raporu Yazdır</button>
+      <div class="tp-panel-heading"><span class="tp-panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 4h2m3 0h3m-8 4h2"/></svg></span><div><h3>Öğretmen Ders Planı Raporu</h3><p>Haftalık ders dağılımı ve müsaitlik durumu · A4 yatay baskı</p></div></div>
+      <div class="tp-controls">
+        <label>Öğretmen seç<select id="teacherPlanSelect" aria-label="Rapor için öğretmen seçin"></select></label>
+        <button type="button" class="btn" id="btnTeacherPlanPrint" disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 17H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Raporu Yazdır</button>
       </div>
       <div id="teacherPlanView" aria-live="polite"></div>
     </div>
@@ -2731,13 +2746,23 @@ function issueTargets(issue){
   return out;
 }
 function issueButton(label,action){const b=document.createElement('button');b.type='button';b.className='btn xs ghost';b.textContent=label;b.onclick=action;return b;}
+function clearLoadIssueReport(){
+  loadIssueSession=null;loadIssueIndex=0;
+  const host=$('#loadIssueReport'),nav=$('#loadIssueNav');
+  if(host){host.hidden=true;host.replaceChildren();}
+  if(nav){nav.hidden=true;nav.replaceChildren();}
+  document.querySelectorAll('.load-issue-focus').forEach(x=>x.classList.remove('load-issue-focus'));
+}
 function renderLoadIssueReport(){
   const host=$('#loadIssueReport');if(!host)return;
-  const session=loadIssueSession;host.hidden=!session;if(!session)return;
+  const session=loadIssueSession;
+  if(!session?.pending.length){clearLoadIssueReport();return;}
+  host.hidden=false;
   host.innerHTML=`<h3>Yükleme Sonuç Raporu</h3><div class="chips" style="margin:8px 0"><span class="pill">Toplam: ${session.total}</span><span class="pill" style="background:#dcfce7">Yüklenen: ${session.loaded}</span><span class="pill ${session.pending.length?'bad':''}">Sorunlu: ${session.pending.length}</span></div><p class="mini muted">${session.keptOld?'Uygun kayıt bulunamadığı için önceki yerel atamalar korundu. ':''}Yükleme yalnızca ekrandaki atamaları değiştirir. Firebase kaydı otomatik değiştirilmez. Sorunlu kayıtlar aşağıda tutulur; sayfayı kapatmadan önce JSON yedeği alabilirsiniz.</p>`;
-  if(!session.pending.length){host.insertAdjacentHTML('beforeend','<p>Bekleyen sorun yok.</p>');return;}
   const actions=document.createElement('div');actions.className='load-issue-actions';
-  const retry=issueButton('Sorunluları Tekrar Yükle',()=>void retryLoadIssues());retry.disabled=loadIssueBusy;actions.append(retry,issueButton('Sorunlu Kayıtları JSON İndir',()=>download('sorunlu-atamalar.json',session.pending.map(x=>x.assignment))));host.append(actions);
+  const retry=issueButton('Sorunluları Tekrar Yükle',()=>void retryLoadIssues());retry.disabled=loadIssueBusy;const save=issueButton('Sorunlu Kayıtları JSON İndir',()=>download('sorunlu-atamalar.json',session.pending.map(x=>x.assignment)));
+  const load=issueButton('Sorunlu Kayıtları JSON Yükle',()=>$('#btnLoadIssuesImport').click());load.disabled=loadIssueBusy;
+  actions.append(retry,save,load);host.append(actions);
   session.pending.forEach((issue,i)=>{
     const row=document.createElement('div');row.className='load-issue-row';row.dataset.issueIndex=i;
     const info=document.createElement('div');info.style.flex='1 1 250px';
@@ -2749,17 +2774,21 @@ function renderLoadIssueReport(){
 }
 function focusLoadIssueElement(el){
   document.querySelectorAll('.load-issue-focus').forEach(x=>x.classList.remove('load-issue-focus'));
-  if(!el)return;el.classList.add('load-issue-focus');if(!el.hasAttribute('tabindex'))el.tabIndex=-1;
+  if(!el||el.closest('[hidden]'))return;el.classList.add('load-issue-focus');if(!el.hasAttribute('tabindex'))el.tabIndex=-1;
   el.scrollIntoView({block:'center',inline:'center',behavior:'auto'});el.focus({preventScroll:true});
 }
 function returnToLoadIssueReport(){
   $('#loadIssueNav').hidden=true;showTopTab('step5');renderLoadIssueReport();
-  focusLoadIssueElement($('#loadIssueReport').querySelector(`[data-issue-index="${loadIssueIndex}"]`)||$('#loadIssueReport'));
+  if(loadIssueSession?.pending.length)focusLoadIssueElement($('#loadIssueReport').querySelector(`[data-issue-index="${loadIssueIndex}"]`)||$('#loadIssueReport'));
+}
+// Gezinme sırası yalnızca gerçek gün/saat ve mevcut grup hücresi bulunan sorunları içerir.
+function assignmentIssueIndices(list){
+  return list.flatMap((issue,i)=>issueTargets(issue).some(([target])=>target==='assign')?[i]:[]);
 }
 function goToLoadIssue(i,target){
   const list=loadIssueSession?.pending||[];if(i<0||i>=list.length)return;
   loadIssueIndex=i;const issue=list[i], a=issue.assignment||{}, pos=loadIssuePosition(a);
-  target=target||issueTargets(issue)[0][0];let el=null;
+  target=target||'assign';let el=null;
   if(target==='teacher'||target==='group'){
     showTopTab('step3');showAvailTab(target==='teacher'?'teach':'group');
     const filter=$(target==='teacher'?'#teacherAvailFilter':'#groupAvailFilter');filter.value=String(target==='teacher'?a.teacherId:a.group);renderAvailGrids();
@@ -2768,7 +2797,9 @@ function goToLoadIssue(i,target){
   }else if(target==='assign'||target==='conflict'){
     showTopTab('step5');let gid=a.group;
     if(target==='conflict'&&pos)gid=state.assignments.find(x=>String(x.teacherId)===String(a.teacherId)&&x.day===pos.day&&x.slot===pos.slot&&x.group!==a.group)?.group||gid;
-    $('#assignGroupFilter').value=String(gid);renderAssignCards();
+    // Otomatik grup filtresi uygulanmaz. Kullanıcının filtresi hedefi gizliyorsa tüm grupları aç.
+    const filter=$('#assignGroupFilter');
+    if(filter.value&&filter.value!==String(gid)){filter.value='';renderAssignCards();uiToast('Hedef hücreyi göstermek için tüm gruplar açıldı.','info','Atama hücresi');}
     el=pos?Array.from($('#assignCards').querySelectorAll('[data-issue-day]')).find(x=>x.dataset.issueGroup===String(gid)&&+x.dataset.issueDay===pos.day&&+x.dataset.issueSlot===pos.slot):null;el=el||$('#assignCards');
   }else if(target==='need'){
     showTopTab('step4');$('#reqGroupSelect').value=String(a.group);renderRequests();el=$('#reqWrap');
@@ -2776,13 +2807,15 @@ function goToLoadIssue(i,target){
   else{showTopTab('step1');el=issue.reason==='group'?$('#groupSummary'):$('#tblTeachers');}
   focusLoadIssueElement(el);
   const nav=$('#loadIssueNav');nav.hidden=false;nav.replaceChildren();
-  const msg=document.createElement('b');msg.textContent=`Sorun ${i+1} / ${list.length}`;
-  const prev=issueButton('← Önceki',()=>goToLoadIssue(i-1));prev.disabled=i===0;
-  const next=issueButton('Sonraki →',()=>goToLoadIssue(i+1));next.disabled=i===list.length-1;
+  const indices=assignmentIssueIndices(list);
+  const previous=indices.filter(n=>n<i).pop(), following=indices.find(n=>n>i);
+  const msg=document.createElement('b');msg.textContent=`Sorun ${i+1} / ${list.length} · Atama hücreleri: ${indices.length}`;
+  const prev=issueButton('← Önceki',()=>goToLoadIssue(previous,'assign'));prev.disabled=previous===undefined;
+  const next=issueButton('Sonraki →',()=>goToLoadIssue(following,'assign'));next.disabled=following===undefined;
   nav.append(msg,prev,next,issueButton('Rapora Dön',returnToLoadIssueReport));
 }
 async function prepareLoadCandidates(raw){
-  const missing=raw.filter(a=>a&&typeof a==='object'&&!timeRangeIdentity(a.slotTime));
+  const missing=raw.filter(a=>a&&typeof a==='object'&&!Array.isArray(a)&&!timeRangeIdentity(a.slotTime));
   let approved=false;
   if(missing.length)approved=await uiConfirm(`${missing.length} kayıtta gerçek saat bilgisi yok. Bu kayıtların eski programı şu anki programla birebir aynı mı? Emin değilseniz Vazgeç seçin; yalnızca güvenle eşleşen kayıtlar yüklenir, diğerleri raporda kalır.`,{title:'Eski atamalar: saat bilgisi eksik',okText:'Evet, aynı program',cancelText:'Vazgeç',tone:'warn'});
   const candidates=[],pending=[];
@@ -2820,10 +2853,23 @@ async function receiveAssignmentsSafely(raw,source){
     const keptOld=!!(pending.length&&!result.assignments.length&&state.assignments.length);
     loadIssueSession={source,total:raw.length,loaded:result.assignments.length,pending,keptOld};loadIssueIndex=0;$('#loadIssueNav').hidden=true;
     if(!keptOld)applyLoadedAssignments(result.assignments,source);
-    renderLoadIssueReport();showTopTab('step5');focusLoadIssueElement($('#loadIssueReport'));
+    renderLoadIssueReport();showTopTab('step5');if(pending.length)focusLoadIssueElement($('#loadIssueReport'));
     uiToast(`${result.assignments.length} kayıt yüklendi, ${pending.length} kayıt sorun raporunda.`,pending.length?'warn':'success','Yükleme sonucu');
     return true;
   }finally{loadIssueBusy=false;renderLoadIssueReport();}
+}
+// Sorun yedeği normal atama içe aktarmasından ayrı: mevcut dersler ve bekleyen kayıtlar korunur.
+async function importLoadIssues(raw){
+  if(loadIssueBusy)return uiAlert('Bir yükleme işlemi sürüyor.');
+  if(!Array.isArray(raw))return uiAlert('Geçersiz sorunlu kayıt JSON dosyası. Bir kayıt dizisi bekleniyor.');
+  if(!raw.length)return uiToast('Dosyada sorunlu kayıt yok. Mevcut kayıtlar korundu.','info','JSON yükleme');
+  if(!state.teachers.length||!Object.keys(state.groups).length)return uiAlert('Önce öğretmen ve grup verilerini yükleyin.');
+  if(!programStructureValid(state.program))return uiAlert('Önce geçerli bir ders programı oluşturun.');
+  const session=loadIssueSession||{source:'sorunlu-json',total:0,loaded:0,pending:[],keptOld:false};
+  const seen=new Set(session.pending.map(x=>JSON.stringify(x.assignment)));
+  for(const a of raw){const key=JSON.stringify(a);if(seen.has(key))continue;seen.add(key);session.pending.push({assignment:a,reason:'record',detail:'JSON yedeğinden alındı; yeniden denetlenecek.'});session.total++;}
+  loadIssueSession=session;loadIssueIndex=0;$('#loadIssueNav').hidden=true;
+  showTopTab('step5');await retryLoadIssues();
 }
 async function retryLoadIssues(){
   if(loadIssueBusy||!loadIssueSession?.pending.length)return;
@@ -4617,7 +4663,7 @@ function buildTeacherPlan(teacherId){
         const names=[...new Set(matches.map(a=>getGroupDisplayName(a.group)))].map(escapeHtml).join(' + ');
         const branches=[...new Set(matches.map(a=>a.branch).filter(Boolean))].map(escapeHtml).join(' / ');
         const bad=checked.error||invalid.some(x=>matches.includes(x.assignment));
-        return `<td class="${bad?'tp-invalid':'tp-lesson'}">${names}<small>${branches}${bad?' • Kuralı kontrol edin':''}</small></td>`;
+        return `<td class="${bad?'tp-invalid':'tp-lesson'}"><span class="tp-state">${bad?'Kuralı kontrol edin':'Ders'}</span>${names}<small>${branches}</small></td>`;
       }
       const value=state.availability?.teachers?.[t.id]?.[d]?.[slot];
       if(value===true){free++;return '<td class="tp-free">Müsait</td>';}
@@ -4626,7 +4672,13 @@ function buildTeacherPlan(teacherId){
     });return `<tr><th scope="row" class="tp-day">${escapeHtml(day)}</th>${cells.join('')}<td class="tp-count"><b>${count}</b></td></tr>`;
   });
   const header=Array.from({length:S},(_,i)=>`<th scope="col">${i+1}. ders<small>${escapeHtml(labels[i]||'')}</small></th>`).join('');
-  return `<section class="teacher-plan"><h3>Fenomen Eğitim Kurumları • Haftalık Ders Planı</h3><b>${escapeHtml(t.name)} — ${escapeHtml(t.branch||'')}</b><div class="tp-summary">Toplam ders: ${total} • Müsait: ${free} • Müsait değil: ${closed}${unknown?' • Tanımsız: '+unknown:''}</div><div class="teacher-plan-scroll"><table><thead><tr><th class="tp-day">Gün / Saat</th>${header}<th class="tp-count">Toplam</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th colspan="${S+1}">Haftalık toplam ders</th><th>${total}</th></tr></tfoot></table></div><p class="mini muted" style="margin:8px 0 0">Birleşik grup dersleri aynı hücrede ve tek ders olarak sayılır. Müsait: ders atanmamış uygun saat.</p></section>`;
+  const stats=[['Haftalık ders',total],['Boş ve müsait',free],['Müsait değil',closed],['Tanımsız',unknown]].map(([label,value])=>`<div class="tp-stat"><span>${label}</span><b>${value}</b></div>`).join('');
+  return `<section class="teacher-plan" style="--tp-min:${Math.max(600,S*85+150)}px">
+    <header class="tp-header"><div><div class="tp-brand">Fenomen Eğitim Kurumları</div><h3>Haftalık Öğretmen Ders Planı</h3></div><div class="tp-person"><b>${escapeHtml(t.name)}</b><span>${escapeHtml(t.branch||'')}</span></div></header>
+    <div class="tp-summary">${stats}</div>
+    <div class="teacher-plan-scroll" tabindex="0" role="region" aria-label="Haftalık ders çizelgesi"><table><caption>Gün ve saat bazında ders dağılımı</caption><thead><tr><th scope="col" class="tp-day">Gün / Saat</th>${header}<th scope="col" class="tp-count">Toplam</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row" colspan="${S+1}">Haftalık toplam ders</th><td><b>${total}</b></td></tr></tfoot></table></div>
+    <footer class="tp-footer"><div class="tp-legend" aria-label="Durum açıklamaları"><span><i class="tp-lesson-key"></i>Ders</span><span><i class="tp-free-key"></i>Müsait</span><span><i class="tp-closed-key"></i>Müsait değil / Tanımsız</span><span><i class="tp-invalid-key"></i>Kontrol gerekli</span></div><p>Birleşik grup dersleri aynı hücrede ve tek ders olarak sayılır. Müsait: ders atanmamış uygun saat.</p></footer>
+  </section>`;
 }
 function renderTeacherPlan(){
   const sel=$('#teacherPlanSelect'),view=$('#teacherPlanView'),btn=$('#btnTeacherPlanPrint');if(!sel||!view||!btn)return;
@@ -4634,7 +4686,7 @@ function renderTeacherPlan(){
   sel.replaceChildren(new Option('Öğretmen seçin',''));
   teachers.forEach(t=>sel.add(new Option(`${t.name} • ${t.branch||''}`,String(t.id))));
   sel.value=teachers.some(t=>String(t.id)===previous)?previous:'';sel.disabled=!teachers.length;
-  const html=buildTeacherPlan(sel.value);view.innerHTML=html||'<p class="muted">'+(teachers.length?'Raporu görmek için öğretmen seçin.':'Önce öğretmen verilerini yükleyin.')+'</p>';btn.disabled=!html;
+  const html=buildTeacherPlan(sel.value);view.innerHTML=html||'<p class="tp-empty">'+(teachers.length?'Raporu görmek için öğretmen seçin.':'Önce öğretmen verilerini yükleyin.')+'</p>';btn.disabled=!html;
 }
 $('#teacherPlanSelect').addEventListener('change',renderTeacherPlan);
 $('#btnTeacherPlanPrint').addEventListener('click',()=>{const html=buildTeacherPlan($('#teacherPlanSelect').value);if(html)printTempArea(html);});
@@ -4700,7 +4752,12 @@ $("#btnUnassignedReport").onclick = () => {
 };
 $("#btnAssgnExport").onclick = exportAssgn;
 $("#btnAssgnImport").onclick = ()=>openFile($("#fileAssgnImport"), importAssgn);
+$('#btnLoadIssuesImport').onclick=()=>{if(!loadIssueBusy)openFile($('#fileLoadIssuesImport'),importLoadIssues);};
+// Tarayıcının önceki form durumunu geri yüklemesi de varsayılan seçimi değiştirmesin.
+$('#chkAutoJoint').checked=false;
 $("#btnAssgnClear").onclick = ()=>{
+  if(loadIssueBusy)return uiAlert('Yükleme devam ederken atamalar temizlenemez.');
+  clearLoadIssueReport();
   state.assignments=[];
   state.lastAutoAssignReport = null;
   state.lastUnassignedReport = null;
