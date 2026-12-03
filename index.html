@@ -5,7 +5,7 @@
   <link rel="icon" href="data:,">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.13</title>
+<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</title>
 <style>
   :root{
     /* Light, modern palette */
@@ -1686,7 +1686,10 @@ tbody tr:hover td{background:#f8fbff}
 @media(max-width:1050px){#step2 .v410-scaffold-columns{grid-template-columns:1fr 1fr}#step2 .v410-scaffold-columns>div:last-child{grid-column:1/-1}}
 @media(max-width:620px){#step2 .v410-scaffold-columns{grid-template-columns:1fr}#step2 .v410-scaffold-columns>div:last-child{grid-column:auto}.v410-floating-back{bottom:16px;right:12px;left:12px;justify-content:center}#step4 .v410-req-nav{width:100%}#step4 .v410-req-nav label{flex:1}#step4 .v410-req-nav select{width:100%;min-width:0}}
 
-/* V4.13 — Ders bazında geç gelen öğrencileri gizleme (tüm gruplar) */
+/* V4.14 — Ders bazında iki karşılıklı dışlayan geliş filtresi */
+#step2 #progGridWrap .v414-arrival-toggles{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:100%}
+#step2 #progGridWrap .v411-late-toggle.v414-only-g.is-active{color:#5b21b6;background:#f3e8ff;border-color:#a78bfa}
+#step2 #progGridWrap .v411-late-toggle.v414-only-g input{accent-color:#7c3aed}
 #step2 #progGridWrap .v411-arrival-info{display:flex;align-items:center;gap:9px;padding:9px 12px;margin-bottom:12px;border:1px solid #c7d2fe;border-radius:12px;background:#f5f7ff;color:#3730a3;font-size:12px;line-height:1.5;font-weight:650}
 #step2 #progGridWrap .v411-program-cell{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:8px;min-height:82px;cursor:pointer}
 #step2 #progGridWrap .v411-program-note{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:12px;color:var(--muted)}
@@ -1749,7 +1752,7 @@ tbody tr:hover td{background:#f8fbff}
     </div>
     <div class="v49-header-actions">
       <button class="v49-density" id="btnDensity" type="button" aria-pressed="false" title="Ders çizelgelerinde daha fazla hücre göster">▦ Kompakt görünüm</button>
-      <span class="v49-version">SÜRÜM V4.13</span>
+      <span class="v49-version">SÜRÜM V4.14</span>
     </div>
   </div>
 
@@ -2535,14 +2538,18 @@ async function fetchAll(){
     const ixAd = cS.indexOf('ADSOYAD');
     const ixSn = cS.indexOf('SINIF');
     const ixGr = cS.indexOf('GRUBU');
+    const ixGelis = cS.findIndex(h=>h.trim().replace(/İ/g,'I')==='GELIS');
     if(ixNo<0 || ixAd<0 || ixSn<0 || ixGr<0) throw new Error("Ogrenciler: NO/ADSOYAD/SINIF/Grubu eksik.");
-    const parsedStudents = s.rows.map(r=>({
-      no: r[ixNo], name: r[ixAd], cls: r[ixSn], group: (r[ixGr]||'').toString().trim()
-    })).filter(x=>x.group);
+    const sourceStudents = s.rows.map(r=>({
+      no: r[ixNo], name: r[ixAd], cls: r[ixSn], group: (r[ixGr]||'').toString().trim(),
+      gelis: ixGelis<0?'':String(r[ixGelis]??'').trim().toLocaleUpperCase('tr-TR')
+    }));
+    const parsedStudents=sourceStudents.filter(x=>x.group);
 
     // Tüm sayfalar başarıyla gelmeden mevcut öğretmen/öğrenci bilgisi değiştirilmez.
     state.teachers = parsedTeachers;
     state.students = parsedStudents;
+    state.arrivalSourceStudents=sourceStudents;
     if (typeof __teacherBranchesCache !== 'undefined') __teacherBranchesCache.clear();
     buildGroupsFromStudents();
     // Sheet'te olmayan (silinmiş/eski) grupların, önceki Firebase kayıtlarından gelen verilerle tekrar görünmesini engelle
@@ -2897,7 +2904,43 @@ async function retryLoadIssues(){
 
 /* ===== 2) Program ===== */
 // Ders programının mevcut Firebase/JSON şemasına geriye dönük uyumlu yeni alan.
-// Yalnızca true olan geçerli gün-saat anahtarları saklanır; eski kayıtlar boş filtreyle açılır.
+// true: eski G gizle kaydı; onlyG: yalnızca G. Anahtar yoksa tüm öğrenciler.
+function arrivalMode(program, day, slot){
+  const value=program?.lateArrivalHiddenSlots?.[`${Number(day)}_${Number(slot)}`];
+  return value===true?'excludeG':value==='onlyG'?'onlyG':'all';
+}
+function arrivalLabel(mode){
+  return mode==='excludeG'?'Geç gelenler hariç':mode==='onlyG'?'Sadece geç gelenler':'';
+}
+function studentMatchesArrival(student, mode){
+  const isG=String(student?.gelis??'').trim().toLocaleUpperCase('tr-TR')==='G';
+  return mode==='onlyG'?isG:mode==='excludeG'?!isG:true;
+}
+function arrivalNoteHtml(day,slot){
+  const note=arrivalLabel(arrivalMode(state.program,day,slot));
+  return note?`<div class="arrival-filter-note" style="font-size:.82em;line-height:1.2;font-weight:700;margin-top:3px;overflow-wrap:normal;white-space:normal">${note}</div>`:'';
+}
+function normalizeArrivalGroup(value=''){
+  const compact=String(value??'').trim().replace(/\s+/g,' ');
+  const m=compact.match(/^\s*g\s*(\d+)\s*[-–—]?\s*([0-9]+\s*[a-zçğıöşü]+)\s*$/i);
+  return m?`G${Number(m[1])}-${m[2].replace(/\s+/g,'').toLocaleUpperCase('tr-TR')}`:compact.toLocaleUpperCase('tr-TR');
+}
+function arrivalGroupStudents(group){
+  const selected=normalizeArrivalGroup(group);
+  if(!selected)return [];
+  const merged=new Map(), members=new Set();
+  for(const s of state.arrivalSourceStudents||state.students||[]){
+    const no=String(s.no??'').trim(), name=String(s.name??'').trim();
+    if(!no||!name)continue;
+    merged.set(no,{...s,no,name});
+    if(normalizeArrivalGroup(s.group)===selected)members.add(no);
+  }
+  return [...members].map(no=>merged.get(no)).sort((a,b)=>a.name.localeCompare(b.name,'tr',{sensitivity:'base'}));
+}
+function scheduledPrintStudents(group,day,slot){
+  const mode=arrivalMode(state.program,day,slot);
+  return arrivalGroupStudents(group).filter(s=>studentMatchesArrival(s,mode));
+}
 function sanitizeLateArrivalHiddenSlots(program){
   const raw=program?.lateArrivalHiddenSlots;
   const out={};
@@ -2906,7 +2949,7 @@ function sanitizeLateArrivalHiddenSlots(program){
   const slots=Number(program.slots)||0;
   for(const [k,v] of Object.entries(raw)){
     const m=/^(\d+)_(\d+)$/.exec(k);
-    if(m && v===true && +m[1]<days && +m[2]<slots) out[k]=true;
+    if(m && (v===true||v==='onlyG') && +m[1]<days && +m[2]<slots) out[k]=v;
   }
   return out;
 }
@@ -3097,7 +3140,7 @@ function applyProgramDefinition(newDays=state.program.days,newSlots=state.progra
     for(let slot=0;slot<newSlots;slot++){
       const val=oldCells[keyDS(oldIndex,slot)];
       if(val!==undefined) nextCells[keyDS(d,slot)]=val;
-      if(oldArrival[keyDS(oldIndex,slot)]===true) nextArrival[keyDS(d,slot)]=true;
+      if(oldArrival[keyDS(oldIndex,slot)]!==undefined) nextArrival[keyDS(d,slot)]=oldArrival[keyDS(oldIndex,slot)];
     }
   }
   // Önce doğrula; hata halinde eski müsaitlik tablolarına dokunma.
@@ -4663,7 +4706,7 @@ function buildTeacherPlan(teacherId){
         const names=[...new Set(matches.map(a=>getGroupDisplayName(a.group)))].map(escapeHtml).join(' + ');
         const branches=[...new Set(matches.map(a=>a.branch).filter(Boolean))].map(escapeHtml).join(' / ');
         const bad=checked.error||invalid.some(x=>matches.includes(x.assignment));
-        return `<td class="${bad?'tp-invalid':'tp-lesson'}"><span class="tp-state">${bad?'Kuralı kontrol edin':'Ders'}</span>${names}<small>${branches}</small></td>`;
+        return `<td class="${bad?'tp-invalid':'tp-lesson'}"><span class="tp-state">${bad?'Kuralı kontrol edin':'Ders'}</span>${names}<small>${branches}</small>${arrivalNoteHtml(d,slot)}</td>`;
       }
       const value=state.availability?.teachers?.[t.id]?.[d]?.[slot];
       if(value===true){free++;return '<td class="tp-free">Müsait</td>';}
@@ -4694,7 +4737,7 @@ $('#btnTeacherPlanPrint').addEventListener('click',()=>{const html=buildTeacherP
 /* ===== Olaylar ===== */
 $("#btnFetch").onclick = fetchAll;
 $("#btnClear").onclick = ()=>{
-  state.teachers=[]; state.students=[]; state.groups={}; state.branches=[];
+  state.teachers=[]; state.students=[]; state.arrivalSourceStudents=[]; state.groups={}; state.branches=[];
   renderTeachers(); renderStudents(); renderGroupSummary();
   $("#readStatus").textContent='Temizlendi.';
   reconcileAllToProgram('keep');
@@ -4793,7 +4836,7 @@ function buildProgramGrid(fromRestore=false){
   const wrap = $("#progGridWrap"); wrap.innerHTML='';
   const info=document.createElement('div');
   info.className='v411-arrival-info';
-  info.textContent='Gizleme ayarı: İşaretli gün ve ders saatlerinde, GELIS sütunu G olan öğrenciler tüm grupların yeni yoklamalarında görünmez. Boş/E görünür. Firebase Kaydet ile etkinleştirin.';
+  info.textContent='Gizleme ayarı: G gizle = geç gelenler hariç; Sadece G = yalnızca geç gelenler; ikisi boş = tüm öğrenciler. Seçim, o gün ve saatteki tüm gruplara uygulanır. Firebase Kaydet ile etkinleştirin.';
   wrap.appendChild(info);
 
   // Scroll Container
@@ -4821,15 +4864,15 @@ function buildProgramGrid(fromRestore=false){
       const value=result.trim();
       if(value&&!/^(?:[01]\d|2[0-3]):[0-5]\d\s*[-–]\s*(?:[01]\d|2[0-3]):[0-5]\d$/.test(value))return uiAlert('Saat aralığı HH:MM-HH:MM biçiminde olmalıdır.');
       const hiddenKeys=Object.keys(state.program.lateArrivalHiddenSlots||{}).filter(k=>
-        k.endsWith('_'+si) && state.program.lateArrivalHiddenSlots[k]===true);
+        k.endsWith('_'+si) && arrivalMode(state.program,...k.split('_'))!=='all');
       let clearHidden=false;
       if(timeRangeIdentity(value)!==timeRangeIdentity(state.program.slotLabels[si]) && hiddenKeys.length){
         const keep=await uiConfirm(
-          `Bu ders saatinde ${hiddenKeys.length} gün için G kodlu öğrencileri gizleme işareti bulunuyor. Yeni saat aralığında da bu filtreler geçerli olacak mı?`,
+          `Bu ders saatinde ${hiddenKeys.length} gün için geliş filtresi bulunuyor. Yeni saat aralığında da bu filtreler geçerli olacak mı?`,
           {title:'Geç geliş filtresi',okText:'Filtreleri koru',cancelText:'Diğer seçenek'});
         if(!keep){
           const clear=await uiConfirm(
-            'Saat değiştirilsin ve bu derse ait eski G gizleme işaretleri kaldırılsın mı?',
+            'Saat değiştirilsin ve bu derse ait eski geliş filtreleri kaldırılsın mı?',
             {title:'Eski G filtrelerini kaldır',okText:'Filtreleri kaldır, saati değiştir',cancelText:'Vazgeç'});
           if(!clear)return;
           clearHidden=true;
@@ -4868,26 +4911,35 @@ function buildProgramGrid(fromRestore=false){
       const note=document.createElement('span');
       note.className='v411-program-note';
       note.textContent=state.program.cells[key] || '';
-      const label=document.createElement('label');
-      label.className='v411-late-toggle';
-      label.classList.toggle('is-active',state.program.lateArrivalHiddenSlots[key]===true);
-      label.title='Bu gün ve saatte tüm gruplarda G kodlu öğrencileri yoklamadan gizle';
-      const check=document.createElement('input');
-      check.type='checkbox';
-      check.checked=state.program.lateArrivalHiddenSlots[key]===true;
-      check.setAttribute('aria-label',`${d} ${si+1}. ders: G kodlu öğrencileri gizle`);
-      const caption=document.createElement('span');
-      caption.textContent='G gizle';
-      label.append(check,caption);
-      // Ders notuna tıklama davranışını, kutucuk değişikliğinden ayır.
-      label.addEventListener('click',ev=>ev.stopPropagation());
-      check.addEventListener('change',()=>{
-        if(check.checked) state.program.lateArrivalHiddenSlots[key]=true;
-        else delete state.program.lateArrivalHiddenSlots[key];
-        label.classList.toggle('is-active',check.checked);
-        v410ScaffoldStatus(`${d} ${si+1}. ders için geç gelen filtresi ${check.checked?'açıldı':'kapatıldı'}. Firebase Kaydet ile yayınlayın.`);
-      });
-      cell.append(note,label);
+      const toggles=document.createElement('div');
+      toggles.className='v414-arrival-toggles';
+      const controls=[];
+      const sync=()=>{
+        const current=arrivalMode(state.program,di,si);
+        controls.forEach(({label,check,mode})=>{
+          check.checked=current===mode;
+          label.classList.toggle('is-active',check.checked);
+        });
+      };
+      for(const [mode,captionText] of [['excludeG','G gizle'],['onlyG','Sadece G']]){
+        const label=document.createElement('label');
+        label.className='v411-late-toggle'+(mode==='onlyG'?' v414-only-g':'');
+        label.title=`${d} ${si+1}. ders: ${arrivalLabel(mode)} (tüm gruplar)`;
+        const check=document.createElement('input');check.type='checkbox';
+        check.setAttribute('aria-label',`${d} ${si+1}. ders: ${captionText}`);
+        const caption=document.createElement('span');caption.textContent=captionText;
+        label.append(check,caption);toggles.appendChild(label);
+        controls.push({label,check,mode});
+        check.addEventListener('change',()=>{
+          if(check.checked)state.program.lateArrivalHiddenSlots[key]=mode==='excludeG'?true:'onlyG';
+          else if(arrivalMode(state.program,di,si)===mode)delete state.program.lateArrivalHiddenSlots[key];
+          sync();
+          v410ScaffoldStatus(`${d} ${si+1}. ders: ${arrivalLabel(arrivalMode(state.program,di,si))||'Tüm öğrenciler'}. Firebase Kaydet ile yayınlayın.`);
+        });
+      }
+      toggles.addEventListener('click',ev=>ev.stopPropagation());
+      sync();
+      cell.append(note,toggles);
       cell.onclick = async ()=>{
         const val=await v49EditText(`${d} · ${si+1}. ders notu`,state.program.cells[key]||'','Ders notu isteğe bağlıdır.');
         if(val!==null){
@@ -5178,7 +5230,7 @@ function renderAssignCards(){
             </div>
             <div class="mini2" style="font-size:11px; margin-top:4px; opacity:0.95">
                 ${cur.locked ? '🔒 ' : ''}👤 ${escapeHtml(teacherName)}
-            </div>`;
+            </div>${arrivalNoteHtml(d,s)}`;
         } else {
           cell.innerHTML = avail ? '<span style="color:#cbd5e1;font-size:20px">+</span>' : '';
         }
@@ -5454,7 +5506,7 @@ function openPrintWindow(title, html){
   </head><body>
     ${html}
     <script>window.onload=()=>{ setTimeout(()=>window.print(), 50); }<\/script>
-  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.13</footer>
+  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</footer>
 </body></html>`);
   doc.close();
 }
@@ -5685,12 +5737,13 @@ function printAllGradesSelected(selectedGrades) {
       const daysWith = Array.from(new Set(aForG.map(a => a.day))).sort((a,b)=>a-b);
       if (daysWith.length === 0) return;
 
-      const studentNames = (state.students || [])
-        .filter(s => s.group === g.id)
-        .map(s => esc(s.name));
+      const hasArrivalFilter=aForG.some(a=>arrivalMode(state.program,a.day,a.slot)!=='all');
+      const studentNames = arrivalGroupStudents(g.id)
+        .map(s => esc(s.name)+(hasArrivalFilter && studentMatchesArrival(s,'onlyG')?' (G)':''));
+      const rosterNote=hasArrivalFilter?' <span class="mini">(G: geç gelen öğrenci)</span>':'';
 
       w.document.write(`<div class="group-block">`);
-      w.document.write(`<div class="g-head">${esc(g.name)} — <span class="students">${studentNames.join(', ') || '<span class="muted">öğrenci yok</span>'}</span></div>`);
+      w.document.write(`<div class="g-head">${esc(g.name)} — <span class="students">${studentNames.join(', ') || '<span class="muted">öğrenci yok</span>'}</span>${rosterNote}</div>`);
 
       const thead = `<tr><th style="width:90px">Gün / Saat</th>${
         Array.from({length:S}, (_,i)=>`<th>${esc(labels[i] || (String(i+1)+'. Ders'))}</th>`).join('')
@@ -5707,7 +5760,7 @@ function printAllGradesSelected(selectedGrades) {
             const jointNote = jointNames.length > 1
               ? `<br><span class="mini">Birleşik: ${jointNames.map(esc).join(' + ')}</span>`
               : '';
-            row += `<td><div style="text-align:center"><b>${esc(a.branch)}</b><br><span class="mini">${esc(tname)}</span>${jointNote}</div></td>`;
+            row += `<td><div style="text-align:center"><b>${esc(a.branch)}</b><br><span class="mini">${esc(tname)}</span>${jointNote}${arrivalNoteHtml(d,s)}</div></td>`;
           } else {
             row += `<td></td>`;
           }
@@ -5828,7 +5881,7 @@ function renderSchedTableForWindow(days, labels, byDay, S, start, end){
       const isJoint = matches.length > 1 && jointIds.length === 1 && matches.every(a=>a.jointLessonId === jointIds[0]);
       const room = rooms.length ? ` • ${rooms.join(' + ')}` : '';
       const joint = isJoint ? ' • Birleşik ders' : '';
-      cells.push(`<td><b>${groupNames.join(' + ')}</b><small>${branches.join(' / ')}${room}${joint}</small></td>`);
+      cells.push(`<td><b>${groupNames.join(' + ')}</b><small>${branches.join(' / ')}${room}${joint}</small>${arrivalNoteHtml(dIdx,s)}</td>`);
     }
     return `<tr><td><b>${esc(dName)}</b></td>${cells.join('')}</tr>`;
   }).join('');
@@ -5895,7 +5948,7 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
   const cards = entriesChunk.map(entry=>{
     // Geriye dönük uyumluluk: doğrudan grup nesnesi verilirse de çalışır.
     const g = entry?.group || entry;
-    const students = (state.students || []).filter(s=>s.group===g.id);
+    const students = scheduledPrintStudents(g.id,entry?.day,entry?.slot);
     const rows = (students.length
       ? students.map(st=>`
         <div class="att-row">
@@ -5917,7 +5970,7 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
         <div class="att-mini-head">
           <div class="att-title-block">
             <div class="att-g">${esc(g.name || g.id)}</div>
-            ${when}
+            ${when}${arrivalNoteHtml(entry?.day,entry?.slot)}
           </div>
           <div class="att-legend"><span>Var</span><span>Yok</span></div>
         </div>
@@ -6409,6 +6462,6 @@ if(btnAssgnDeleteFb)btnAssgnDeleteFb.addEventListener('click',()=>deleteDataFrom
 
 </script>
 
-<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.13</footer>
+<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</footer>
 </body>
 </html>
