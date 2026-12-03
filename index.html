@@ -5,7 +5,7 @@
   <link rel="icon" href="data:,">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</title>
+<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</title>
 <style>
   :root{
     /* Light, modern palette */
@@ -1759,7 +1759,7 @@ tbody tr:hover td{background:#f8fbff}
     </div>
     <div class="v49-header-actions">
       <button class="v49-density" id="btnDensity" type="button" aria-pressed="false" title="Ders çizelgelerinde daha fazla hücre göster">▦ Kompakt görünüm</button>
-      <span class="v49-version">SÜRÜM V4.14</span>
+      <span class="v49-version">SÜRÜM V4.15</span>
     </div>
   </div>
 
@@ -2047,6 +2047,7 @@ tbody tr:hover td{background:#f8fbff}
           </label>
           <label class="assign-option-label"><input type="checkbox" id="chkAutoJoint" autocomplete="off"><span>Aynı sınıf/şubede en fazla 2 grubu birleştir</span></label>
         </div>
+        <div class="btn-group" aria-label="İptal edilen saat kuralı"><span class="gtitle">Kural 3</span><button type="button" class="btn ghost" id="btnCancelledSlots">İptal Edilen Saat</button></div>
         <div class="btn-group" aria-label="Grup filtresi">
           <span class="gtitle">Filtre</span>
           <label class="filter-block mini">
@@ -2526,6 +2527,10 @@ function pruneGroupBasedState(){
     }
   }
 
+  for(const gid of Object.keys(state.availability?.homeworkGroups||{})){
+    if(!valid.has(gid)||state.availability.homeworkGroups[gid]!==true) delete state.availability.homeworkGroups[gid];
+  }
+
   // Grup talepleri: fazla/eskimiş anahtarları temizle
   if(state.requests){
     for(const gid of Object.keys(state.requests)){
@@ -2626,6 +2631,26 @@ function timeForSlot(program,slot){
   return timeRangeIdentity(program?.slotLabels?.[Number(slot)]);
 }
 function dayKey(value){return String(value??'').trim().toLocaleLowerCase('tr-TR');}
+function cancelledSlotKey(program,d,s){
+  const time=timeForSlot(program,s);return time&&program.days[d]?`${dayKey(program.days[d])}|${time}`:'';
+}
+function isAutoCancelled(d,s){const k=cancelledSlotKey(state.program,d,s);return !!k && state.program.autoCancelledSlots?.[k]===true;}
+function homeworkGroup(gid){return state.availability?.homeworkGroups?.[gid]===true;}
+function homeworkAssignment(a){return a?.homeworkHelp===true;}
+function assignmentLabel(a){return homeworkAssignment(a)?'Ödev Yardımı':a.branch;}
+function updateCancelledButton(){
+  const btn=$('#btnCancelledSlots');if(!btn)return;
+  let n=0;state.program.days.forEach((_,d)=>{for(let s=0;s<state.program.slots;s++)if(isAutoCancelled(d,s))n++;});
+  btn.textContent=`İptal Edilen Saat${n?' ('+n+')':''}`;
+}
+function openCancelledSlots(){
+  const dlg=document.createElement('dialog');dlg.style.cssText='width:min(620px,92vw);border:1px solid #cbd5e1;border-radius:16px;padding:18px';
+  const choices=[];state.program.days.forEach((day,d)=>{for(let s=0;s<state.program.slots;s++){const k=cancelledSlotKey(state.program,d,s);if(k)choices.push({k,day,time:timeForSlot(state.program,s)});}});
+  dlg.innerHTML=`<h3>İptal Edilen Saat</h3><p class="muted">Seçilen saatlerde otomatik atama yapılmaz. Manuel atamalar korunur ve yapılabilir. Ayarları kalıcı tutmak için Program bölümünden kaydedin.</p><div style="display:grid;gap:8px;max-height:55vh;overflow:auto">${choices.map((x,i)=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${i}" ${state.program.autoCancelledSlots?.[x.k]===true?'checked':''}>${escapeHtml(x.day)} • ${escapeHtml(x.time)}</label>`).join('')||'<p>Önce Program bölümünde geçerli saat aralıkları tanımlayın.</p>'}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn ghost" data-close>Vazgeç</button><button class="btn" data-save>Ayarla</button></div>`;
+  document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  dlg.querySelector('[data-close]').onclick=()=>dlg.close();
+  dlg.querySelector('[data-save]').onclick=()=>{state.program.autoCancelledSlots=Object.fromEntries([...dlg.querySelectorAll('input:checked')].map(el=>[choices[+el.value].k,true]));dlg.close();updateCancelledButton();renderAssignCards();uiToast('Otomatik atama saat kuralı güncellendi.');};dlg.showModal();
+}
 function anchorAssignmentsToSource(list, sourceProgram){
   return (list||[]).map(a=>{
     const slotTime=timeRangeIdentity(a.slotTime)||timeForSlot(sourceProgram,a.slot);
@@ -2723,7 +2748,7 @@ async function resolveLocalProgramChange(target, context='Program düzenleme', {
 }
 // Müsaitlikteki gün/saat seçimleri de yeni programa saat bazında taşınır.
 function mapAvailabilityToProgram(availability, source, target){
-  const result={teachers:{},groups:{}};
+  const result={teachers:{},groups:{},homeworkGroups:{...(availability?.homeworkGroups||{})}};
   const keys=(p)=>(p?.slotLabels||[]).map(x=>timeRangeIdentity(x));
   const srcKeys=keys(source),dstKeys=keys(target);
   const indexSlots=dstKeys.map((dst,i)=>{
@@ -3313,6 +3338,7 @@ function v410MoveReqGroup(delta){
   renderRequests();v410UpdateReqNav();
 }
 function totalRequestForGroup(gid){
+  if(homeworkGroup(gid))return 0;
   const req = state.requests[gid]||{};
   return Object.values(req).reduce((a,b)=>a+(+b||0),0);
 }
@@ -3351,6 +3377,7 @@ function renderRequests(){
     return;
   }
 
+  if(homeworkGroup(g.id)){wrap.innerHTML='<div class="helper">Bu grup Ödev Yardımı olarak ayarlandı. Branş talepleri kullanılmaz; eski talepler tekrar normal gruba dönmeniz halinde korunur.</div>';return;}
   // --- Basit "clipboard": bir grubun taleplerini kopyala/yapıştır ---
   if(!window.reqClipboard) window.reqClipboard = null;
 
@@ -3566,6 +3593,7 @@ function isGroupBusy(groupId, day, slot){ return state.assignments.some(a=>a.gro
 
 /* ===== Atamalar: Grup bazlı eksik ders & rapor güncelleme helper'ları ===== */
 function getMissingNeedsForGroup(gid){
+  if(homeworkGroup(gid))return [];
   const req = (state.requests && state.requests[gid]) ? state.requests[gid] : {};
   const left = {};
   (state.branches || []).forEach(b => { left[b] = +(req[b] || 0); });
@@ -3576,6 +3604,7 @@ function getMissingNeedsForGroup(gid){
   return Object.entries(left).filter(([,v]) => v > 0).map(([branch, count]) => ({ branch, count }));
 }
 function missingNeedsText(gid){
+  if(homeworkGroup(gid))return 'Ödev Yardımı • öğrenci yoklaması yok';
   const miss = getMissingNeedsForGroup(gid);
   if (!miss.length) return 'Tüm ders talepleri karşılandı.';
   return 'Eksik: ' + miss.map(x => `${x.branch} (${x.count})`).join(', ');
@@ -3688,16 +3717,6 @@ function getTeacherAssignmentsMap(){
   }
   return m;
 }
-
-/**
- * Compute the total number of lesson slots a teacher could be assigned given
- * current group requests. This capacity is the sum of all requested lesson
- * counts for the teacher's branch across all groups. It serves as an upper
- * bound on how many lessons the teacher might teach in the plan. If no
- * requests exist for that branch the capacity will be zero.
- * @param {string} tid - teacher ID
- * @returns {number} total slots requested for this teacher's branch
- */
 
 /**
  * Calculate how many lesson slots a teacher is available for based on the
@@ -3836,6 +3855,7 @@ function makeJointLessonId(teacherId, day, slot, branch, familyKey){
 }
 
 function findMergeSuggestionsForEmptySlot(gid, day, slot, neededBranches, max=Infinity, options={}){
+  if(homeworkGroup(gid))return [];
   if (state.availability?.groups?.[gid]?.[day]?.[slot] !== true) return [];
   const familyKey = getGroupFamilyKey(gid);
   if (!familyKey) return [];
@@ -3944,7 +3964,7 @@ function buildAutoAssignReport(_prevCount){
   const needsLeft = {};
   for (const g of groups) {
     const req = state.requests[g.id] || {};
-    const left = Object.fromEntries((state.branches||[]).map(b => [b, +(req[b]||0)]));
+    const left = Object.fromEntries((state.branches||[]).map(b => [b, homeworkGroup(g.id)?0:+(req[b]||0)]));
     validated.assignments.filter(a=>a.group===g.id && a.countsTowardNeed !== false).forEach(a => left[a.branch] = Math.max(0, (left[a.branch]||0)-1));
     needsLeft[g.id] = left;
   }
@@ -3962,6 +3982,10 @@ function buildAutoAssignReport(_prevCount){
       if (!groupOk) {
         details.push({ group:g.id, day:d, slot:s, kind:'grup-musait-degil' });
         continue;
+      }
+      if(homeworkGroup(g.id)){
+        const freeTeachers=listFreeTeachersAt(d,s,Infinity);
+        details.push({group:g.id,day:d,slot:s,kind:freeTeachers.length?'ders-disi-onerili':'ogretmen-bulunamadi',neededBranches:[],suggestions:[],freeTeachers,mergeSuggestions:[],fallbackMergeSuggestions:[]});continue;
       }
       if (remainingForGroup <= 0) {
         details.push({ group:g.id, day:d, slot:s, kind:'talep-yok' });
@@ -4216,7 +4240,7 @@ function showAutoAssignReport(report, prevCount){
         if (mergeCount) hintParts.push(`Birleşik ders: ${mergeCount}`);
         if (outsideCount) hintParts.push(`Ders dışı: ${outsideCount}`);
         if (mergeOtherCount) hintParts.push(`Ders dışı birleşik: ${mergeOtherCount}`);
-        const hint = hintParts.length
+        const hint = homeworkGroup(x.group)?`Ödev Yardımı • ${outsideCount} uygun öğretmen${isAutoCancelled(x.day,x.slot)?' • otomatik atamaya kapalı':''}`:hintParts.length
           ? `${hintParts.join(' • ')} • Kalan: ${escapeHtml((x.neededBranches||[]).join(', '))}`
           : 'Bu slot için geçerli öğretmen veya birleşik ders seçeneği bulunamadı';
 
@@ -4224,7 +4248,7 @@ function showAutoAssignReport(report, prevCount){
           <li class="row-assign" data-gid="${escapeAttr(String(x.group))}" data-day="${x.day}" data-slot="${x.slot}" data-needed="${escapeAttr(neededPipe)}" style="margin:8px 0">
             <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
               <div style="min-width:280px">
-                <div><b>${escapeHtml(String(x.group))}</b> — ${escapeHtml(fmtSlot(x.day,x.slot))}</div>
+                <div><b>${escapeHtml(String(x.group))}</b> — ${escapeHtml(fmtSlot(x.day,x.slot))}${isAutoCancelled(x.day,x.slot)?' • Otomatik atamaya kapalı':''}</div>
                 <div class="mini2">${hint}</div>
               </div>
               <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -4249,7 +4273,7 @@ function showAutoAssignReport(report, prevCount){
       ${assignmentSummaryHtml()}
       <div class="grid" style="gap:10px">
         <div class="card">
-          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.13</h3>
+          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.15</h3>
           ${rows ? `<ol style="margin:6px 0 0 18px">${rows}</ol>` : `<div class="muted">Elle tamamlama için uygun boş slot kalmadı.</div>`}
           <div class="muted" style="margin-top:8px">Her uygun slotta sistem artık <b>tüm seçenekleri birlikte</b> gösterir: talebi karşılayan normal dersler, <b>birleşik ders önerileri</b>, boş öğretmenlerden <b>ders dışı / ihtiyaç dışı öneriler</b> ve aynı sınıf/şube ailesindeki <b>ders dışı birleşik öneriler</b>. Birleşik ders en fazla <b>2 grup</b> olabilir. “Ders dışı / ihtiyaç dışı” olarak işaretlenen seçimler grubu boş bırakmaz ancak kalan ders talebini <b>kapatmaz</b>.</div>
         </div>
@@ -4292,9 +4316,12 @@ function createAssignmentEngine(input) {
   const teacherCell = a => key(a.teacherId, a.day, a.slot);
   const placementKey = a => key(a.group, a.branch, a.teacherId, a.day, a.slot, a.countsTowardNeed !== false);
   const families = input.families || {};
+  const homeworkGroups=input.availability?.homeworkGroups||{};
+  const cancelledCells=input.program.autoCancelledCells||{};
   const requests = new Map(), pairs = [];
   let totalNeed = 0;
   for (const gid of groups.keys()) {
+    if(homeworkGroups[gid]===true)continue;
     for (const [branch, raw] of Object.entries(input.requests?.[gid] || {})) {
       const n = Number(raw);
       if (!Number.isSafeInteger(n) || n < 0) throw Error('Ders talepleri sıfır veya pozitif tam sayı olmalıdır.');
@@ -4302,7 +4329,7 @@ function createAssignmentEngine(input) {
     }
   }
   const reasons = {
-    record:'Geçersiz kayıt', time:'Gün veya saat program dışında', group:'Grup bulunamadı',
+    homeworkType:'Ödev yardımı grubuna normal ders atanamaz', autoCancelled:'Otomatik atamaya kapalı saat', record:'Geçersiz kayıt', time:'Gün veya saat program dışında', group:'Grup bulunamadı',
     teacher:'Öğretmen bulunamadı', branch:'Öğretmenin branşı dersle uyuşmuyor',
     groupAvailability:'Grup müsait değil', teacherAvailability:'Öğretmen müsait değil',
     groupBusy:'Grubun aynı saatte başka dersi var', teacherBusy:'Öğretmenin aynı saatte başka dersi var',
@@ -4313,29 +4340,32 @@ function createAssignmentEngine(input) {
     if (!raw || typeof raw !== 'object' || raw.day == null || raw.slot == null || raw.day === '' || raw.slot === '') return null;
     return {...raw, group:String(raw.group ?? ''), teacherId:String(raw.teacherId ?? ''),
       branch:String(raw.branch ?? ''), day:Number(raw.day), slot:Number(raw.slot),
-      locked:raw.locked === true, countsTowardNeed:raw.countsTowardNeed !== false};
+      locked:raw.locked === true, homeworkHelp:raw.homeworkHelp===true,
+      countsTowardNeed:raw.homeworkHelp!==true&&raw.countsTowardNeed !== false};
   }
   function check(a, c, options={}) {
     if (!a || !a.group || !a.teacherId || !a.branch) return 'record';
     if (!Number.isInteger(a.day) || !Number.isInteger(a.slot) || a.day < 0 || a.day >= D || a.slot < 0 || a.slot >= S) return 'time';
+    if(options.auto && cancelledCells[`${a.day}_${a.slot}`]===true && !a.locked && a.origin!=='manual' && a.assignmentMode!=='manual')return 'autoCancelled';
     if (!groups.has(a.group)) return 'group';
+    if(homeworkGroups[a.group]===true&&!a.homeworkHelp)return 'homeworkType';
     if (!teachers.has(a.teacherId)) return 'teacher';
     if (teachers.get(a.teacherId).branch !== a.branch) return 'branch';
     if (input.availability?.groups?.[a.group]?.[a.day]?.[a.slot] !== true) return 'groupAvailability';
     if (input.availability?.teachers?.[a.teacherId]?.[a.day]?.[a.slot] !== true) return 'teacherAvailability';
     if (c.g.has(groupCell(a))) return 'groupBusy';
-    if (a.countsTowardNeed !== false && (c.have.get(pairKey(a)) || 0) >= (requests.get(pairKey(a)) || 0)) return 'need';
+    if (!a.homeworkHelp && a.countsTowardNeed !== false && (c.have.get(pairKey(a)) || 0) >= (requests.get(pairKey(a)) || 0)) return 'need';
     const busy = c.t.get(teacherCell(a)) || [];
     if (busy.length) {
       const f = families[a.group];
-      const compatible = options.allowJoint && f && busy.length === 1 &&
+      const compatible = !a.homeworkHelp && !busy[0].homeworkHelp && options.allowJoint && f && busy.length === 1 &&
         busy[0].branch === a.branch && busy[0].group !== a.group && families[busy[0].group] === f;
       const tagged = !options.requireJointTag || (a.jointLessonId && a.jointLessonId === busy[0]?.jointLessonId);
       if (!compatible || !tagged) return 'teacherBusy';
     }
-    if (!options.allowConsecutive) {
+    if (!a.homeworkHelp && !options.allowConsecutive) {
       for (const s of [a.slot-1, a.slot+1]) {
-        if (s >= 0 && s < S && c.g.get(key(a.group,a.day,s))?.branch === a.branch) return 'consecutive';
+        if (s >= 0 && s < S && !c.g.get(key(a.group,a.day,s))?.homeworkHelp && c.g.get(key(a.group,a.day,s))?.branch === a.branch) return 'consecutive';
       }
     }
     return null;
@@ -4379,7 +4409,7 @@ function createAssignmentEngine(input) {
   function quality(c) {
     let violations=0,joints=0,unmetPairs=0;
     const unmetGroups=new Set();
-    for(const a of c.list) if(a.slot+1<S && c.g.get(key(a.group,a.day,a.slot+1))?.branch===a.branch) violations++;
+    for(const a of c.list) if(!a.homeworkHelp && a.slot+1<S && !c.g.get(key(a.group,a.day,a.slot+1))?.homeworkHelp && c.g.get(key(a.group,a.day,a.slot+1))?.branch===a.branch) violations++;
     for(const busy of c.t.values()) if(busy.length===2) joints++;
     for(const p of pairs) {
       const rem=p.need-(c.have.get(pairKey(p))||0);
@@ -4391,7 +4421,7 @@ function createAssignmentEngine(input) {
     if(options.allowConsecutive && !options.singlePhase) {
       const start=performance.now(), totalBudget=Math.max(20,Number(options.timeLimitMs)||45000);
       const base=normalize(input.assignments||[]);
-      const fixed=base.assignments.filter(a=>a.locked);
+      const fixed=base.assignments.filter(a=>a.locked||(cancelledCells[`${a.day}_${a.slot}`]===true&&(a.origin==='manual'||a.assignmentMode==='manual')));
       const strictPossible=normalize(fixed,{allowConsecutive:false}).removed.length===0;
       let strict=null;
       if(strictPossible) strict=await solve({...options,singlePhase:true,allowConsecutive:false,timeLimitMs:totalBudget*0.35},p=>report({...p,phase:'Katı kurallar • '+p.phase}),cancelled);
@@ -4405,9 +4435,10 @@ function createAssignmentEngine(input) {
         nodes:(strict?.nodes||0)+relaxed.nodes,rounds:(strict?.rounds||0)+relaxed.rounds};
     }
     const started=performance.now(), budget=Math.max(20,Number(options.timeLimitMs)||45000), deadline=started+budget;
-    const rule={allowJoint:options.allowJoint===true,allowConsecutive:options.allowConsecutive===true};
+    const rule={auto:true,allowJoint:options.allowJoint===true,allowConsecutive:options.allowConsecutive===true};
+    const fixedPlacement=a=>a.locked || (cancelledCells[`${a.day}_${a.slot}`]===true && (a.origin==='manual'||a.assignmentMode==='manual'));
     const normalized=normalize(input.assignments || []);
-    const fixedRaw=normalized.assignments.filter(a=>a.locked);
+    const fixedRaw=normalized.assignments.filter(fixedPlacement);
     const fixedCheck=normalize(fixedRaw,{allowConsecutive:rule.allowConsecutive});
     if (fixedCheck.removed.length) throw Error('Kilitli atamalar seçilen kurallarla çelişiyor: '+fixedCheck.removed[0].detail+'. Kilidi veya kuralı düzenleyin.');
     if(normalized.removed.some(x=>x.assignment?.locked)) throw Error('Geçersiz kilitli atama var. Önce müsaitlik, branş, talep ve çakışmaları düzeltin.');
@@ -4504,12 +4535,12 @@ function createAssignmentEngine(input) {
     const fresh=seedContext();
     await greedy(fresh);
     const current=seedContext();
-    for(const a of normalized.assignments) if(!fixedKeys.has(placementKey(a)) && !check(a,current,{...rule,allowJoint:true})) add(current,{...a});
+    for(const a of normalized.assignments) if(!a.homeworkHelp && !fixedKeys.has(placementKey(a)) && !check(a,current,{...rule,allowJoint:true})) add(current,{...a});
     consider(current);
     if(bestScore<upperBound) await greedy(current);
     if(options.warmStart) {
       const warm=seedContext();
-      for(const a of options.warmStart) if(!fixedKeys.has(placementKey(a)) && !check(a,warm,{...rule,allowJoint:true})) add(warm,{...a});
+      for(const a of options.warmStart) if(!a.homeworkHelp && !fixedKeys.has(placementKey(a)) && !check(a,warm,{...rule,allowJoint:true})) add(warm,{...a});
       consider(warm);
       if(bestScore<upperBound) await greedy(warm);
     }
@@ -4601,6 +4632,20 @@ function createAssignmentEngine(input) {
         if(!(await checkpoint('Boş kalan ihtiyaçlar için yeniden düzenleme'))) break;
       }
     }
+    // Normal ders talepleri önceliklidir. Kalan uygun saatlerde ödev yardımı, branş talebi tüketmeden atanır.
+    const finalContext=context();best.forEach(a=>add(finalContext,a));
+    const teacherLoads=new Map();best.forEach(a=>teacherLoads.set(a.teacherId,(teacherLoads.get(a.teacherId)||0)+1));
+    for(let d=0;d<D;d++)for(let s=0;s<S;s++){
+      if(input.program.autoCancelledCells?.[`${d}_${s}`]===true)continue;
+      for(const gid of groups.keys()){
+        if(homeworkGroups[gid]!==true||input.availability?.groups?.[gid]?.[d]?.[s]!==true)continue;
+        const ordered=[...teachers.values()].sort((a,b)=>(teacherLoads.get(String(a.id))||0)-(teacherLoads.get(String(b.id))||0));
+        for(const t of ordered){const a={group:gid,branch:t.branch,day:d,slot:s,teacherId:String(t.id),locked:false,countsTowardNeed:false,homeworkHelp:true,assignmentMode:'auto',origin:'auto'};
+          if(!check(a,finalContext,{...rule,allowJoint:false})){add(finalContext,a);teacherLoads.set(a.teacherId,(teacherLoads.get(a.teacherId)||0)+1);break;}
+        }
+      }
+    }
+    best=canonical(finalContext);
     timedOut=performance.now()>=deadline;
     const optimal=bestScore===upperBound || exhausted;
     if(exhausted) upperBound=bestScore;
@@ -4614,7 +4659,7 @@ function createAssignmentEngine(input) {
 
 function getAssignmentInput() {
   return JSON.parse(JSON.stringify({
-    program:{days:state.program.days,slots:state.program.slots},
+    program:{days:state.program.days,slots:state.program.slots,autoCancelledCells:Object.fromEntries(state.program.days.flatMap((_,d)=>Array.from({length:state.program.slots},(_,s)=>[`${d}_${s}`,isAutoCancelled(d,s)])))},
     teachers:state.teachers.map(t=>({id:String(t.id),branch:t.branch})),
     groups:Object.fromEntries(Object.values(state.groups).map(g=>[String(g.id),{id:String(g.id),name:g.name}])),
     families:Object.fromEntries(Object.values(state.groups).map(g=>[String(g.id),getGroupFamilyKey(g.id)])),
@@ -4645,12 +4690,12 @@ function commitManualAssignment(a, {replace=false,merge=false}={}) {
   try {
     const data=getAssignmentInput(), engine=createAssignmentEngine(data);
     const next=data.assignments.filter(x=>!(replace && String(x.group)===String(a.group) && x.day===a.day && x.slot===a.slot));
-    const candidate=engine.clean(a);
+    const candidate=engine.clean({...a,homeworkHelp:homeworkGroup(a.group)});
     if(!candidate) {uiAlert('Geçersiz atama.');return false;}
     // Talep sayacı motor tarafından normalize edilir; ek manuel dersler reddedilmez.
     const currentNeed=Number(data.requests?.[candidate.group]?.[candidate.branch] || 0);
     const currentHave=next.filter(x=>x.group===candidate.group && x.branch===candidate.branch && x.countsTowardNeed!==false).length;
-    candidate.countsTowardNeed=currentHave < currentNeed;
+    candidate.countsTowardNeed=!candidate.homeworkHelp && currentHave < currentNeed;
     if(merge) {
       const source=next.filter(x=>String(x.teacherId)===candidate.teacherId && x.day===candidate.day && x.slot===candidate.slot);
       if(source.length!==1 || source[0].branch!==candidate.branch ||
@@ -4672,7 +4717,7 @@ function assignmentSummaryHtml() {
   if(!meta?.solver) return '';
   const stale=meta.fingerprint!==assignmentFingerprint();
   return `<div class="card" style="border-left:4px solid ${stale?'#d97706':'#4f46e5'};padding:14px">
-    <b>V4.13${stale?' • Program değişti':''}</b>
+    <b>V4.15${stale?' • Program değişti':''}</b>
     <div style="margin-top:8px"><b>${meta.score} / ${meta.totalNeed}</b> ders talebi karşılandı • Eksik: <b>${Math.max(0,meta.totalNeed-meta.score)}</b></div>
   </div>`;
 }
@@ -4723,7 +4768,7 @@ async function autoAssign() {
     }
     state.assignments=verified.assignments;
     state.lastAvailabilityNormalization={source:'v4.9-on-dogrulama',removed:result.removed,removedCount:result.removed.length,at:Date.now()};
-    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.13',
+    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.15',
       prevCount:data.assignments.length,lastRunAt:Date.now(),relaxConsecutive:options.allowConsecutive,
       allowJoint:options.allowJoint,fingerprint:assignmentFingerprint()};
     onAssignmentsMutated();syncReportButtons();
@@ -4752,9 +4797,9 @@ function buildTeacherPlan(teacherId){
       const matches=assignments.filter(a=>+a.day===d&&+a.slot===slot);
       if(matches.length){count++;total++;
         const names=[...new Set(matches.map(a=>getGroupDisplayName(a.group)))].map(escapeHtml).join(' + ');
-        const branches=[...new Set(matches.map(a=>a.branch).filter(Boolean))].map(escapeHtml).join(' / ');
+        const branches=[...new Set(matches.map(assignmentLabel).filter(Boolean))].map(escapeHtml).join(' / ');
         const bad=checked.error||invalid.some(x=>matches.includes(x.assignment));
-        return `<td class="${bad?'tp-invalid':'tp-lesson'}"><span class="tp-state">${bad?'Kuralı kontrol edin':'Ders'}</span>${names}<small>${branches}</small>${arrivalNoteHtml(d,slot)}</td>`;
+        return `<td class="${bad?'tp-invalid':'tp-lesson'}"><span class="tp-state">${bad?'Kuralı kontrol edin':'Ders'}</span>${names}<small>${branches}</small>${matches.every(homeworkAssignment)?'':arrivalNoteHtml(d,slot)}</td>`;
       }
       const value=state.availability?.teachers?.[t.id]?.[d]?.[slot];
       if(value===true){free++;return '<td class="tp-free">Müsait</td>';}
@@ -4866,6 +4911,7 @@ $("#btnAssgnClear").onclick = ()=>{
 // Yerel kaydet/yükle fonksiyonları kaldırıldı; Firebase tabanlı işlemler eklenecek
 
 /* Alt sekmeler (Müsaitlik) */
+$("#btnCancelledSlots").onclick=openCancelledSlots;
 function showAvailTab(which){
   const teachActive = which==='teach';
   $("#panelTeach").toggleAttribute('hidden', !teachActive);
@@ -5134,7 +5180,23 @@ function renderAvailGrids(){
       const card = document.createElement('div'); card.className='card';
       const head = document.createElement('div'); head.className='flex';
       head.style.borderBottom='1px solid #f1f5f9'; head.style.paddingBottom='10px'; head.style.marginBottom='10px';
-      head.innerHTML = `<b>${g.name}</b><span class="tag">${g.students.length} öğrenci</span>`;
+      head.innerHTML = `<b>${escapeHtml(g.name)}</b><span class="tag">${g.students.length} öğrenci</span>`;
+      const hw=document.createElement('label');hw.style.cssText='display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px';
+      const hwCheck=document.createElement('input');hwCheck.type='checkbox';hwCheck.checked=homeworkGroup(g.id);
+      hw.append(hwCheck,document.createTextNode('Ödev Yardımı'));head.append(hw);
+      hwCheck.onchange=async()=>{
+        const checked=hwCheck.checked,existing=state.assignments.filter(a=>a.group===g.id);
+        if(existing.length){
+          const ok=await uiConfirm(`${g.name} grubunda ${existing.length} yerel atama var. Grup türünü değiştirmek için bu grubun mevcut atamaları kaldırılacak. Diğer gruplar ve Firebase kayıtları değişmez. Devam edilsin mi?`,{title:'Grup türünü değiştir',okText:'Atamaları temizle ve değiştir',cancelText:'Vazgeç'});
+          if(!ok){hwCheck.checked=!checked;return;}
+          state.assignments=state.assignments.filter(a=>a.group!==g.id);
+          const jointIds=new Set(state.assignments.map(a=>a.jointLessonId).filter(Boolean));
+          for(const id of jointIds){const rows=state.assignments.filter(a=>a.jointLessonId===id);if(rows.length===1){delete rows[0].jointLessonId;rows[0].assignmentMode=rows[0].origin==='auto'?'auto':'manual';}}
+        }
+        state.availability.homeworkGroups ||= {};
+        if(checked) state.availability.homeworkGroups[g.id]=true;else delete state.availability.homeworkGroups[g.id];
+        renderAvailGrids();renderRequests();onAssignmentsMutated();
+      };
 
       const right = document.createElement('div'); right.className='right flex';
       const b1=document.createElement('button'); b1.className='btn xs ghost'; b1.textContent='Tümünü Uygun';
@@ -5185,6 +5247,7 @@ function renderAvailGrids(){
 }
 
 function renderAssignCards(){
+  updateCancelledButton();
   populatePanelFilters();
   const checked=getValidatedAssignmentSnapshot();
   $('#assignmentSummary').innerHTML=assignmentSummaryHtml()+
@@ -5275,13 +5338,13 @@ function renderAssignCards(){
 
           cell.innerHTML = `
             <div style="font-size:14px; font-weight:800; line-height:1.2; text-shadow:0 1px 2px rgba(0,0,0,0.1)">
-                ${issue?'⚠ ':''}${escapeHtml(cur.branch)}
+                ${issue?'⚠ ':''}${escapeHtml(assignmentLabel(cur))}
             </div>
             <div class="mini2" style="font-size:11px; margin-top:4px; opacity:0.95">
                 ${cur.locked ? '🔒 ' : ''}👤 ${escapeHtml(teacherName)}
-            </div>${arrivalNoteHtml(d,s)}`;
+            </div>${homeworkAssignment(cur)?'':arrivalNoteHtml(d,s)}`;
         } else {
-          cell.innerHTML = avail ? '<span style="color:#cbd5e1;font-size:20px">+</span>' : '';
+          cell.innerHTML = isAutoCancelled(d,s) ? '<span class="mini2">Otomatik atamaya kapalı</span>' : avail ? '<span style="color:#cbd5e1;font-size:20px">+</span>' : '';
         }
 
         cell.onclick = () => { openAssignDialog(g.id, d, s); };
@@ -5373,7 +5436,8 @@ initV410Scaffold();
 // === Branş bazlı toplam talepler (tüm grupların toplam talebi) ===
 function computeBranchRequestsTotal(){
   const totals = Object.fromEntries(state.branches.map(b => [b, 0]));
-  Object.values(state.requests || {}).forEach(reqByBranch => {
+  Object.entries(state.requests || {}).forEach(([gid,reqByBranch]) => {
+    if(homeworkGroup(gid))return;
     state.branches.forEach(b => {
       totals[b] += +(reqByBranch?.[b] || 0);
     });
@@ -5381,7 +5445,6 @@ function computeBranchRequestsTotal(){
   return totals;
 }
 
-// === Başlık altı özet rozetler: {branş}: Kalan/Toplam (Kalan = Kapasite - Talep) ===
 // === Başlık altı özet rozetler: {branş}: Kalan/Toplam (Kalan = Kapasite - Talep) ===
 function renderBranchChipsSummary(){
   const host = document.getElementById('branchChips');
@@ -5556,7 +5619,7 @@ function openPrintWindow(title, html){
   </head><body>
     ${html}
     <script>window.onload=()=>{ setTimeout(()=>window.print(), 50); }<\/script>
-  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</footer>
+  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</footer>
 </body></html>`);
   doc.close();
 }
@@ -5788,12 +5851,12 @@ function printAllGradesSelected(selectedGrades) {
       if (daysWith.length === 0) return;
 
       const hasArrivalFilter=aForG.some(a=>arrivalMode(state.program,a.day,a.slot)!=='all');
-      const studentNames = arrivalGroupStudents(g.id)
+      const studentNames = (aForG.every(homeworkAssignment)?[]:arrivalGroupStudents(g.id))
         .map(s => esc(s.name)+(hasArrivalFilter && studentMatchesArrival(s,'onlyG')?' (G)':''));
       const rosterNote=hasArrivalFilter?' <span class="mini">(G: geç gelen öğrenci)</span>':'';
 
       w.document.write(`<div class="group-block">`);
-      w.document.write(`<div class="g-head">${esc(g.name)} — <span class="students">${studentNames.join(', ') || '<span class="muted">öğrenci yok</span>'}</span>${rosterNote}</div>`);
+      w.document.write(`<div class="g-head">${esc(g.name)} — <span class="students">${aForG.every(homeworkAssignment)?'Ödev Yardımı':studentNames.join(', ') || '<span class="muted">öğrenci yok</span>'}</span>${rosterNote}</div>`);
 
       const thead = `<tr><th style="width:90px">Gün / Saat</th>${
         Array.from({length:S}, (_,i)=>`<th>${esc(labels[i] || (String(i+1)+'. Ders'))}</th>`).join('')
@@ -5810,7 +5873,7 @@ function printAllGradesSelected(selectedGrades) {
             const jointNote = jointNames.length > 1
               ? `<br><span class="mini">Birleşik: ${jointNames.map(esc).join(' + ')}</span>`
               : '';
-            row += `<td><div style="text-align:center"><b>${esc(a.branch)}</b><br><span class="mini">${esc(tname)}</span>${jointNote}${arrivalNoteHtml(d,s)}</div></td>`;
+            row += `<td><div style="text-align:center"><b>${esc(assignmentLabel(a))}</b><br><span class="mini">${esc(tname)}</span>${jointNote}${arrivalNoteHtml(d,s)}</div></td>`;
           } else {
             row += `<td></td>`;
           }
@@ -5842,7 +5905,7 @@ function printAllGradesSelected(selectedGrades) {
    ========================================================= */
 
 /* ==== BUTON EKLE ==== */
-document.getElementById('btnTeacherV2')?.addEventListener('click', printTeachersV2);
+document.getElementById('btnTeacherV2')?.addEventListener('click', chooseTeacherPrint);
 
 /* ==== YARDIMCILAR ==== */
 function mmToPx(mm){
@@ -5925,13 +5988,13 @@ function renderSchedTableForWindow(days, labels, byDay, S, start, end){
       if(!matches.length){ cells.push('<td></td>'); continue; }
       const groups = matches.map(a=>getGroup(a.group));
       const groupNames = Array.from(new Set(groups.map(g=>g.name || g.id))).map(esc);
-      const branches = Array.from(new Set(matches.map(a=>a.branch || ''))).filter(Boolean).map(esc);
+      const branches = Array.from(new Set(matches.map(a=>assignmentLabel(a) || ''))).filter(Boolean).map(esc);
       const rooms = Array.from(new Set(groups.map(g=>g.room).filter(Boolean))).map(esc);
       const jointIds = Array.from(new Set(matches.map(a=>a.jointLessonId).filter(Boolean)));
       const isJoint = matches.length > 1 && jointIds.length === 1 && matches.every(a=>a.jointLessonId === jointIds[0]);
       const room = rooms.length ? ` • ${rooms.join(' + ')}` : '';
       const joint = isJoint ? ' • Birleşik ders' : '';
-      cells.push(`<td><b>${groupNames.join(' + ')}</b><small>${branches.join(' / ')}${room}${joint}</small>${arrivalNoteHtml(dIdx,s)}</td>`);
+      cells.push(`<td><b>${groupNames.join(' + ')}</b><small>${branches.join(' / ')}${room}${joint}</small>${matches.every(homeworkAssignment)?'':arrivalNoteHtml(dIdx,s)}</td>`);
     }
     return `<tr><td><b>${esc(dName)}</b></td>${cells.join('')}</tr>`;
   }).join('');
@@ -5947,6 +6010,7 @@ function buildTeacherAttendanceEntries(assignments, days, labels){
 
   const seen = new Set();
   return assignments
+    .filter(a=>!homeworkAssignment(a))
     .slice()
     .sort((a,b)=>{
       const dayDiff = (+a.day || 0) - (+b.day || 0);
@@ -6036,6 +6100,50 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
 }
 
 /* ==== YENİ TASARIM: ÖĞRETMENE GÖRE YAZDIR ==== */
+function chooseTeacherPrint(){
+  if(!getTeacherAssignmentsMap().size)return uiAlert('Atama yok. Önce atama yapın.');
+  const dlg=document.createElement('dialog');dlg.style.cssText='width:min(460px,92vw);border:1px solid #cbd5e1;border-radius:16px;padding:20px';
+  dlg.innerHTML='<h3>Yoklama olsun mu?</h3><p class="muted">Yoklamalı çıktı mevcut tasarımı kullanır. Yoklamasız çıktı yatay A4, ders oturumlarına göre ayrı grup kartları içerir.</p><div style="display:grid;gap:8px"><button class="btn" data-with>Yoklama olsun</button><button class="btn ghost" data-without>Yoklama olmasın</button><button class="btn ghost" data-close>Vazgeç</button></div>';
+  document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  dlg.querySelector('[data-with]').onclick=()=>{dlg.close();printTeachersV2();};
+  dlg.querySelector('[data-without]').onclick=()=>{dlg.close();previewTeacherCompact();};
+  dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.showModal();
+}
+function previewTeacherCompact(){
+  const w=window.open('','_blank');if(!w)return uiAlert('Yazdırma penceresi açılamadı. Açılır pencere iznini kontrol edin.');
+  const days=state.program.days,S=Number(state.program.slots),labels=state.program.slotLabels;
+  const pages=[...getTeacherAssignmentsMap()].map(([id,as])=>{
+    const teacher=getTeacher(id),byDay=groupBy(as,a=>a.day);
+    // Yoklamalı tasarımla ortak oturum sıralaması: grup + gün + saat.
+    // Aynı grubun farklı oturumları birleştirilmez.
+    const entries=buildTeacherAttendanceEntries(as,days,labels);
+    const cards=entries.map(e=>{
+      const names=scheduledPrintStudents(e.groupId,e.day,e.slot).map(s=>s.name);
+      return `<article class="group-card"><div class="group-head"><b>${esc(e.group.name||e.groupId)}</b><span>${esc(e.dayLabel)} · ${esc(e.slotLabel)}</span></div><div class="names">${names.length?names.map(n=>`<span>${esc(n)}</span>`).join('<i aria-hidden="true">·</i>'):'<span class="muted">Öğrenci yok</span>'}</div></article>`;
+    }).join('');
+    return `<section class="page"><div class="page-inner"><header><b>Fenomen Eğitim Kurumları</b><span>Haftalık Öğretmen Ders Planı</span></header><div class="teacher-title"><h2>${esc(teacher.name)}</h2><span>${esc(teacher.branch||'')}</span></div>${renderSchedTableForWindow(days,labels,byDay,S,0,S)}<div class="section-title"><h3>Ders oturumlarına göre öğrenci listeleri</h3><span>${entries.length} oturum</span></div><div class="roster">${cards||'<div class="muted">Öğrenci listesi gerektiren ders bulunmuyor.</div>'}</div></div></section>`;
+  }).join('');
+  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yoklamasız öğretmen ders planı</title><style>
+  @page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#172033;font:11px/1.35 Arial,sans-serif}.bar{padding:10px 16px;background:white;border-bottom:1px solid #d7dfe9;position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.bar button{font:inherit;font-weight:700;border:0;border-radius:6px;padding:8px 16px;background:#344b70;color:white;cursor:pointer}.notice{font-size:11px;color:#9a3412}.page{width:279mm;height:190mm;padding:4mm;background:white;margin:12px auto;box-shadow:0 2px 14px #17203318;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}.page-inner{transform-origin:top left}header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #344b70;padding:0 0 5px;color:#344b70;font-size:10px;letter-spacing:.15px}header b{font-size:11px}.teacher-title{display:flex;align-items:baseline;gap:10px;margin:6px 0}.teacher-title h2{font-size:18px;line-height:1.2;margin:0}.teacher-title span{font-size:10px;font-weight:700;color:#51627b}table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{border:1px solid #b6c0cd;padding:4px 3px;overflow-wrap:anywhere;text-align:center;vertical-align:middle}th{background:#eef2f6;font-size:10px;color:#344b70}td:first-child,th:first-child{width:22mm;text-align:left;padding-left:5px}td:first-child{background:#f6f8fa}td small{display:block;font-size:9px;color:#475569}.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:9px 0 4px;border-bottom:1px solid #cbd5e1;padding-bottom:3px}.section-title h3{margin:0;font-size:12px;color:#344b70}.section-title>span{font-size:10px;color:#51627b}.roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}.group-card{min-width:0;border:1px solid #c9d2de;border-radius:5px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.group-head{display:flex;justify-content:space-between;align-items:baseline;gap:3px 7px;flex-wrap:wrap;background:#eef2f6;border-bottom:1px solid #d7dfe9;padding:3px 5px}.group-head b{font-size:11px;color:#203a5d;overflow-wrap:anywhere}.group-head span{font-size:10px;font-weight:700;color:#344b70}.names{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 4px;padding:4px 5px;font-size:10.5px;line-height:1.4}.names span{max-width:100%;overflow-wrap:anywhere}.names i{font-style:normal;color:#64748b}.muted{color:#64748b}@media print{body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{display:none}.page{margin:0;box-shadow:none}}
+  </style></head><body><div class="bar"><b>Yoklamasız öğretmen programı · Yatay A4</b><button onclick="window.print()">Yazdır</button><span class="notice" id="fitNotice" hidden>Yoğun program: tek sayfaya sığdırmak için yazı boyutu küçültüldü.</span></div>${pages}<script>
+  function fitCompactPages(){
+    let dense=false;
+    for(const page of document.querySelectorAll('.page')){
+      const inner=page.querySelector('.page-inner'),style=getComputedStyle(page);
+      const limit=page.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-2;
+      let scale=1;inner.style.zoom='1';
+      for(let i=0;i<12;i++){
+        const height=inner.getBoundingClientRect().height;
+        if(height<=limit)break;
+        scale*=Math.min(.98,limit/Math.max(1,height));inner.style.zoom=String(scale);
+      }
+      if(scale<.75)dense=true;
+    }
+    document.getElementById('fitNotice').hidden=!dense;
+  }
+  fitCompactPages();window.addEventListener('load',fitCompactPages);window.addEventListener('beforeprint',fitCompactPages);
+  <\/script></body></html>`);w.document.close();
+}
 function printTeachersV2(){
   const asgByTeacher = getTeacherAssignmentsMap();
   if(!asgByTeacher.size){
@@ -6275,10 +6383,11 @@ function _ensureGroupsLoadedForSave(){
 function _sanitizedAvailability(){
   const s = window.state || state;
   const valid = _validGroupIds();
-  const out = { teachers: (s.availability?.teachers || {}), groups: {} };
+  const out = { teachers: (s.availability?.teachers || {}), groups: {}, homeworkGroups:{} };
   for(const gid of valid){
     const v = s.availability?.groups?.[gid];
     if(v) out.groups[gid] = v;
+    if(s.availability?.homeworkGroups?.[gid]===true) out.homeworkGroups[gid]=true;
   }
   return out;
 }
@@ -6512,6 +6621,6 @@ if(btnAssgnDeleteFb)btnAssgnDeleteFb.addEventListener('click',()=>deleteDataFrom
 
 </script>
 
-<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.14</footer>
+<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</footer>
 </body>
 </html>
