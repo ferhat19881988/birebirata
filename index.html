@@ -1655,6 +1655,13 @@ tbody tr:hover td{background:#f8fbff}
 .v410-print-warning[hidden]{display:none!important}
 .v410-students-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
 .v410-students-heading h3{margin:0}
+#step1 .student-arrival-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#step1 .student-arrival-filters .btn{box-shadow:none;white-space:nowrap}
+#step1 .student-arrival-filters .btn[aria-pressed="true"]{background:var(--pri);color:#fff;border-color:var(--pri)}
+#step1 .student-arrival-status{margin:0 0 6px;font-size:12px;color:var(--muted)}
+#tblStudents .arrival-badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:#e6f5ed;color:#166534}
+#tblStudents .arrival-badge.late{background:#fef3c7;color:#92400e}
+#tblStudents .arrival-badge.unknown{background:#f1f5f9;color:#475569}
 [hidden]{display:none!important}
 @media(max-width:1000px){.v410-scaffold-columns{grid-template-columns:1fr 1fr}.v410-scaffold-columns>div:last-child{grid-column:span 2}}
 @media(max-width:620px){.v410-scaffold-columns,.v410-print-actions{grid-template-columns:1fr}.v410-scaffold-columns>div:last-child{grid-column:auto}}
@@ -1803,8 +1810,14 @@ tbody tr:hover td{background:#f8fbff}
       </div>
       <div class="card">
         <div class="v410-students-heading"><h3>Öğrenciler (Grubu dolu olanlar)</h3>
+          <div id="studentArrivalFilters" class="student-arrival-filters" role="group" aria-label="Öğrenci geliş durumu filtresi">
+            <button type="button" class="btn ghost sm" data-arrival="all" aria-pressed="true">Tüm Grup</button>
+            <button type="button" class="btn ghost sm" data-arrival="onlyG" aria-pressed="false">Geç Gelenler</button>
+            <button type="button" class="btn ghost sm" data-arrival="excludeG" aria-pressed="false">Erken Gelenler</button>
           </div>
-        <table id="tblStudents"><thead><tr><th>NO</th><th>Ad Soyad</th><th>Sınıf</th><th>Grup</th></tr></thead><tbody></tbody></table>
+        </div>
+        <p id="studentArrivalStatus" class="student-arrival-status" role="status" aria-live="polite"></p>
+        <table id="tblStudents"><thead><tr><th>NO</th><th>Ad Soyad</th><th>Sınıf</th><th>Grup</th><th>Geliş Durumu</th></tr></thead><tbody></tbody></table>
       </div>
     </div>
     <button type="button" class="btn v410-floating-back" id="v410BackToGroups" hidden aria-label="Gruplar bölümüne geri dön">← Gruplara Geri Dön</button>
@@ -2320,6 +2333,23 @@ function printTempArea(html){
 
 // ========== Grup -> Öğrenci Odak & Vurgu ==========
 let __activeGroupChipId = null;
+// Yalnızca Veri Kaynağı görünümüne ait filtre; ders/atama verilerini değiştirmez.
+let studentArrivalFilter = 'all';
+let studentArrivalColumnAvailable = null;
+function visibleSourceStudents(){
+  return state.students.filter(st=>studentMatchesArrival(st,studentArrivalFilter));
+}
+function setStudentArrivalFilter(mode){
+  if(!['all','onlyG','excludeG'].includes(mode))return;
+  if(studentArrivalColumnAvailable===false && mode!=='all')return;
+  if(mode===studentArrivalFilter)return;
+  studentArrivalFilter=mode;
+  clearStudentHighlights();
+  setActiveGroupChip(null);
+  renderStudents();
+  renderGroupSummary();
+}
+$$('#studentArrivalFilters button').forEach(btn=>btn.addEventListener('click',()=>setStudentArrivalFilter(btn.dataset.arrival)));
 document.getElementById('v410BackToGroups')?.addEventListener('click',()=>{
   clearStudentHighlights();setActiveGroupChip(null);
   document.getElementById('v410GroupsCard')?.scrollIntoView({behavior:'smooth',block:'start'});
@@ -2372,7 +2402,7 @@ function focusGroupStudents(groupId){
   // Mini geri bildirim
   const g = state?.groups?.[groupId];
   if(g){
-    toast(`${g.name} seçildi • ${g.students.length} öğrenci vurgulandı`);
+    toast(`${g.name} seçildi • ${rows.filter(tr=>tr.classList.contains('hl')).length} öğrenci vurgulandı`);
   }else{
     toast(`Grup seçildi: ${groupId}`);
   }
@@ -2446,13 +2476,27 @@ function renderTeachers(){
 }
 function renderStudents(){
   const tb = $("#tblStudents tbody"); tb.innerHTML='';
-  state.students.forEach(st=>{
+  const students=visibleSourceStudents();
+  students.forEach(st=>{
     const tr = document.createElement('tr');
     tr.dataset.group = st.group || '';
     tr.dataset.no = st.no || '';
-    tr.innerHTML = `<td class="nowrap">${st.no}</td><td>${st.name}</td><td>${st.cls}</td><td><b>${st.group}</b></td>`;
+    const late=studentMatchesArrival(st,'onlyG');
+    const unknown=studentArrivalColumnAvailable===false;
+    tr.innerHTML = `<td class="nowrap">${escapeHtml(st.no??'')}</td><td>${escapeHtml(st.name??'')}</td><td>${escapeHtml(st.cls??'')}</td><td><b>${escapeHtml(st.group??'')}</b></td><td><span class="arrival-badge${unknown?' unknown':late?' late':''}">${unknown?'Bilinmiyor':late?'Geç Gelen (G)':'Erken Gelen'}</span></td>`;
     tb.appendChild(tr);
   });
+  if(!students.length){
+    const tr=document.createElement('tr');
+    tr.innerHTML='<td colspan="5" class="muted">'+(state.students.length?'Bu filtreye uygun öğrenci bulunamadı.':'Öğrenci verisi bulunamadı.')+'</td>';
+    tb.appendChild(tr);
+  }
+  $$('#studentArrivalFilters button').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(btn.dataset.arrival===studentArrivalFilter));
+    btn.disabled=studentArrivalColumnAvailable===false && btn.dataset.arrival!=='all';
+  });
+  const groupCount=new Set(students.map(st=>st.group)).size;
+  $('#studentArrivalStatus').textContent=`${students.length} öğrenci • ${groupCount} grup`+(studentArrivalColumnAvailable===false?' • GELİŞ sütunu bulunamadı; geliş filtreleri kullanılamıyor.':'');
 }
 function buildGroupsFromStudents(){
   state.groups = {};
@@ -2496,18 +2540,20 @@ function pruneGroupBasedState(){
 }
 function renderGroupSummary(){
   const wrap = $("#groupSummary"); wrap.innerHTML='';
-  Object.values(state.groups).sort(groupComparator).forEach(g=>{
+  const counts=new Map();
+  visibleSourceStudents().forEach(st=>counts.set(st.group,(counts.get(st.group)||0)+1));
+  Object.values(state.groups).filter(g=>counts.has(g.id)).sort(groupComparator).forEach(g=>{
     const el = document.createElement('button');
     el.type = 'button';
     el.className = 'pill group-chip';
     el.dataset.group = g.id;
-    el.innerHTML = `${g.name} • <span class="mini2">${g.students.length} öğrenci</span>`;
+    el.innerHTML = `${escapeHtml(g.name)} • <span class="mini2">${counts.get(g.id)} öğrenci</span>`;
     el.addEventListener('click', ()=> focusGroupStudents(g.id));
     wrap.appendChild(el);
   });
 
   // Veri yenilendiyse önceki seçimi korumaya çalış
-  if(__activeGroupChipId && state.groups[__activeGroupChipId]){
+  if(__activeGroupChipId && counts.has(__activeGroupChipId)){
     focusGroupStudents(__activeGroupChipId);
   }else{
     // seçim yoksa aktif sınıfı temizle
@@ -2538,7 +2584,7 @@ async function fetchAll(){
     const ixAd = cS.indexOf('ADSOYAD');
     const ixSn = cS.indexOf('SINIF');
     const ixGr = cS.indexOf('GRUBU');
-    const ixGelis = cS.findIndex(h=>h.trim().replace(/İ/g,'I')==='GELIS');
+    const ixGelis = cS.findIndex(h=>h.trim().replace(/İ/g,'I').replace(/Ş/g,'S')==='GELIS');
     if(ixNo<0 || ixAd<0 || ixSn<0 || ixGr<0) throw new Error("Ogrenciler: NO/ADSOYAD/SINIF/Grubu eksik.");
     const sourceStudents = s.rows.map(r=>({
       no: r[ixNo], name: r[ixAd], cls: r[ixSn], group: (r[ixGr]||'').toString().trim(),
@@ -2550,6 +2596,8 @@ async function fetchAll(){
     state.teachers = parsedTeachers;
     state.students = parsedStudents;
     state.arrivalSourceStudents=sourceStudents;
+    studentArrivalColumnAvailable=ixGelis>=0;
+    if(studentArrivalColumnAvailable===false)studentArrivalFilter='all';
     if (typeof __teacherBranchesCache !== 'undefined') __teacherBranchesCache.clear();
     buildGroupsFromStudents();
     // Sheet'te olmayan (silinmiş/eski) grupların, önceki Firebase kayıtlarından gelen verilerle tekrar görünmesini engelle
@@ -4738,6 +4786,7 @@ $('#btnTeacherPlanPrint').addEventListener('click',()=>{const html=buildTeacherP
 $("#btnFetch").onclick = fetchAll;
 $("#btnClear").onclick = ()=>{
   state.teachers=[]; state.students=[]; state.arrivalSourceStudents=[]; state.groups={}; state.branches=[];
+  studentArrivalFilter='all'; studentArrivalColumnAvailable=null;
   renderTeachers(); renderStudents(); renderGroupSummary();
   $("#readStatus").textContent='Temizlendi.';
   reconcileAllToProgram('keep');
@@ -5289,6 +5338,7 @@ for(const target of ['readStatus','assignmentSummary','assignCards','progGridWra
 updateV49Overview();
 
 /* Başlangıç */
+renderStudents();
 bindTopTabs();
 buildProgramGrid(true);
 renderSlotLabels();
