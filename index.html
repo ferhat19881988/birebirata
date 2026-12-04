@@ -4801,7 +4801,7 @@ function buildTeacherPlan(teacherId){
     <header class="tp-header"><div><div class="tp-brand">Fenomen Eğitim Kurumları</div><h3>Haftalık Öğretmen Ders Planı</h3></div><div class="tp-person"><b>${escapeHtml(t.name)}</b><span>${escapeHtml(t.branch||'')}</span></div></header>
     <div class="tp-summary">${stats}</div>
     <div class="teacher-plan-scroll" tabindex="0" role="region" aria-label="Haftalık ders çizelgesi"><table><caption>Gün ve saat bazında ders dağılımı</caption><thead><tr><th scope="col" class="tp-day">Gün / Saat</th>${header}<th scope="col" class="tp-count">Toplam</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row" colspan="${S+1}">Toplam Birebir</th><td><b>${total}</b></td></tr></tfoot></table></div>
-    <footer class="tp-footer"><div class="tp-legend" aria-label="Durum açıklamaları"><span><i class="tp-lesson-key"></i>Ders</span><span><i class="tp-free-key"></i>Müsait</span><span><i class="tp-closed-key"></i>Müsait değil / Tanımsız</span><span><i class="tp-invalid-key"></i>Kontrol gerekli</span></div><p>Birleşik grup dersleri aynı hücrede ve tek ders olarak sayılır. Müsait: ders atanmamış uygun saat.</p></footer>
+    <footer class="tp-footer"><div class="tp-legend" aria-label="Durum açıklamaları"><span><i class="tp-lesson-key"></i>Ders</span><span><i class="tp-free-key"></i>Müsait</span><span><i class="tp-closed-key"></i>Müsait değil / Tanımsız</span><span><i class="tp-invalid-key"></i>Kontrol gerekli</span></div><p></p></footer>
   </section>`;
 }
 function renderTeacherPlan(){
