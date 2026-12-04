@@ -5,7 +5,7 @@
   <link rel="icon" href="data:,">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</title>
+<title>Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.16</title>
 <style>
   :root{
     /* Light, modern palette */
@@ -1759,7 +1759,7 @@ tbody tr:hover td{background:#f8fbff}
     </div>
     <div class="v49-header-actions">
       <button class="v49-density" id="btnDensity" type="button" aria-pressed="false" title="Ders çizelgelerinde daha fazla hücre göster">▦ Kompakt görünüm</button>
-      <span class="v49-version">SÜRÜM V4.15</span>
+      <span class="v49-version">SÜRÜM V4.16</span>
     </div>
   </div>
 
@@ -2635,8 +2635,8 @@ function cancelledSlotKey(program,d,s){
   const time=timeForSlot(program,s);return time&&program.days[d]?`${dayKey(program.days[d])}|${time}`:'';
 }
 function isAutoCancelled(d,s){const k=cancelledSlotKey(state.program,d,s);return !!k && state.program.autoCancelledSlots?.[k]===true;}
-function homeworkGroup(gid){return state.availability?.homeworkGroups?.[gid]===true;}
-function homeworkAssignment(a){return a?.homeworkHelp===true;}
+function homeworkGroup(gid){return state.availability?.homeworkGroups?.[gid]===true || (state.assignments||[]).some(a=>String(a.group)===String(gid)&&a.homeworkHelp===true);}
+function homeworkAssignment(a){return !!a && (a.homeworkHelp===true || homeworkGroup(a.group));}
 function assignmentLabel(a){return homeworkAssignment(a)?'Ödev Yardımı':a.branch;}
 function updateCancelledButton(){
   const btn=$('#btnCancelledSlots');if(!btn)return;
@@ -2914,6 +2914,8 @@ async function prepareLoadCandidates(raw){
 }
 function applyLoadedAssignments(assignments,source){
   state.assignments=assignments;
+  state.availability.homeworkGroups ||= {};
+  for(const a of assignments)if(a.homeworkHelp===true)state.availability.homeworkGroups[a.group]=true;
   state.autoAssignMeta={prevCount:state.assignments.length,lastRunAt:Date.now(),loadedFromJSON:source==='json-iceri-al',loadedFromFirebase:source==='firebase-yukle',removedDueToTeacherAvailability:0};
   state.lastAutoAssignReport=buildAutoAssignReport(state.autoAssignMeta.prevCount);
   syncReportButtons();onAssignmentsMutated();
@@ -3338,7 +3340,6 @@ function v410MoveReqGroup(delta){
   renderRequests();v410UpdateReqNav();
 }
 function totalRequestForGroup(gid){
-  if(homeworkGroup(gid))return 0;
   const req = state.requests[gid]||{};
   return Object.values(req).reduce((a,b)=>a+(+b||0),0);
 }
@@ -3377,7 +3378,6 @@ function renderRequests(){
     return;
   }
 
-  if(homeworkGroup(g.id)){wrap.innerHTML='<div class="helper">Bu grup Ödev Yardımı olarak ayarlandı. Branş talepleri kullanılmaz; eski talepler tekrar normal gruba dönmeniz halinde korunur.</div>';return;}
   // --- Basit "clipboard": bir grubun taleplerini kopyala/yapıştır ---
   if(!window.reqClipboard) window.reqClipboard = null;
 
@@ -3393,7 +3393,7 @@ function renderRequests(){
 
   const left = document.createElement('div');
   left.className = 'reqHeadLeft';
-  left.innerHTML = `<div class="reqTitle"><b>${g.name}</b><span class="tag">${g.students.length} öğrenci</span></div>`;
+  left.innerHTML = `<div class="reqTitle"><b>${g.name}</b><span class="tag">${homeworkGroup(g.id)?'Ödev Yardımı':`${g.students.length} öğrenci`}</span></div>`;
 
   const right = document.createElement('div');
   right.className = 'reqHeadRight';
@@ -3593,7 +3593,6 @@ function isGroupBusy(groupId, day, slot){ return state.assignments.some(a=>a.gro
 
 /* ===== Atamalar: Grup bazlı eksik ders & rapor güncelleme helper'ları ===== */
 function getMissingNeedsForGroup(gid){
-  if(homeworkGroup(gid))return [];
   const req = (state.requests && state.requests[gid]) ? state.requests[gid] : {};
   const left = {};
   (state.branches || []).forEach(b => { left[b] = +(req[b] || 0); });
@@ -3604,7 +3603,6 @@ function getMissingNeedsForGroup(gid){
   return Object.entries(left).filter(([,v]) => v > 0).map(([branch, count]) => ({ branch, count }));
 }
 function missingNeedsText(gid){
-  if(homeworkGroup(gid))return 'Ödev Yardımı • öğrenci yoklaması yok';
   const miss = getMissingNeedsForGroup(gid);
   if (!miss.length) return 'Tüm ders talepleri karşılandı.';
   return 'Eksik: ' + miss.map(x => `${x.branch} (${x.count})`).join(', ');
@@ -3620,7 +3618,7 @@ function refreshAutoAssignReportIfOpen(){
   }catch(_e){ /* ignore */ }
 }
 function onAssignmentsMutated(){
-  state.assignments=anchorAssignmentsToSource(state.assignments,state.program);
+  state.assignments=anchorAssignmentsToSource(state.assignments.map(a=>({...a,homeworkHelp:homeworkAssignment(a)})),state.program);
   // 1) Atama paneli
   if (typeof renderAssignCards === 'function') renderAssignCards();
 
@@ -3709,13 +3707,16 @@ $("#dlgDelete").onclick = async () => {
 };
 
 function hasAnyAssignments(){ return Array.isArray(state.assignments) && state.assignments.length > 0; }
-function getTeacherAssignmentsMap(){
+function getTeacherAssignmentsMap(sortMode=null){
   const m = new Map();
   for (const a of state.assignments) {
     if (!m.has(a.teacherId)) m.set(a.teacherId, []);
     m.get(a.teacherId).push(a);
   }
-  return m;
+  if(!sortMode)return m;
+  const lookup=id=>state.teachers.find(t=>String(t.id)===String(id))||{};
+  const cmp=(a,b)=>String(a||'').localeCompare(String(b||''),'tr',{sensitivity:'base'});
+  return new Map([...m].sort(([a],[b])=>{const x=lookup(a),y=lookup(b);return (sortMode==='branch'?cmp(x.branch,y.branch):0)||cmp(x.name,y.name)||cmp(a,b);}));
 }
 
 /**
@@ -3855,7 +3856,6 @@ function makeJointLessonId(teacherId, day, slot, branch, familyKey){
 }
 
 function findMergeSuggestionsForEmptySlot(gid, day, slot, neededBranches, max=Infinity, options={}){
-  if(homeworkGroup(gid))return [];
   if (state.availability?.groups?.[gid]?.[day]?.[slot] !== true) return [];
   const familyKey = getGroupFamilyKey(gid);
   if (!familyKey) return [];
@@ -3964,7 +3964,7 @@ function buildAutoAssignReport(_prevCount){
   const needsLeft = {};
   for (const g of groups) {
     const req = state.requests[g.id] || {};
-    const left = Object.fromEntries((state.branches||[]).map(b => [b, homeworkGroup(g.id)?0:+(req[b]||0)]));
+    const left = Object.fromEntries((state.branches||[]).map(b => [b, +(req[b]||0)]));
     validated.assignments.filter(a=>a.group===g.id && a.countsTowardNeed !== false).forEach(a => left[a.branch] = Math.max(0, (left[a.branch]||0)-1));
     needsLeft[g.id] = left;
   }
@@ -3982,10 +3982,6 @@ function buildAutoAssignReport(_prevCount){
       if (!groupOk) {
         details.push({ group:g.id, day:d, slot:s, kind:'grup-musait-degil' });
         continue;
-      }
-      if(homeworkGroup(g.id)){
-        const freeTeachers=listFreeTeachersAt(d,s,Infinity);
-        details.push({group:g.id,day:d,slot:s,kind:freeTeachers.length?'ders-disi-onerili':'ogretmen-bulunamadi',neededBranches:[],suggestions:[],freeTeachers,mergeSuggestions:[],fallbackMergeSuggestions:[]});continue;
       }
       if (remainingForGroup <= 0) {
         details.push({ group:g.id, day:d, slot:s, kind:'talep-yok' });
@@ -4240,7 +4236,7 @@ function showAutoAssignReport(report, prevCount){
         if (mergeCount) hintParts.push(`Birleşik ders: ${mergeCount}`);
         if (outsideCount) hintParts.push(`Ders dışı: ${outsideCount}`);
         if (mergeOtherCount) hintParts.push(`Ders dışı birleşik: ${mergeOtherCount}`);
-        const hint = homeworkGroup(x.group)?`Ödev Yardımı • ${outsideCount} uygun öğretmen${isAutoCancelled(x.day,x.slot)?' • otomatik atamaya kapalı':''}`:hintParts.length
+        const hint = hintParts.length
           ? `${hintParts.join(' • ')} • Kalan: ${escapeHtml((x.neededBranches||[]).join(', '))}`
           : 'Bu slot için geçerli öğretmen veya birleşik ders seçeneği bulunamadı';
 
@@ -4273,7 +4269,7 @@ function showAutoAssignReport(report, prevCount){
       ${assignmentSummaryHtml()}
       <div class="grid" style="gap:10px">
         <div class="card">
-          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.15</h3>
+          <h3>Elle Tamamlama (tüm uygun boş slotlar) • V4.16</h3>
           ${rows ? `<ol style="margin:6px 0 0 18px">${rows}</ol>` : `<div class="muted">Elle tamamlama için uygun boş slot kalmadı.</div>`}
           <div class="muted" style="margin-top:8px">Her uygun slotta sistem artık <b>tüm seçenekleri birlikte</b> gösterir: talebi karşılayan normal dersler, <b>birleşik ders önerileri</b>, boş öğretmenlerden <b>ders dışı / ihtiyaç dışı öneriler</b> ve aynı sınıf/şube ailesindeki <b>ders dışı birleşik öneriler</b>. Birleşik ders en fazla <b>2 grup</b> olabilir. “Ders dışı / ihtiyaç dışı” olarak işaretlenen seçimler grubu boş bırakmaz ancak kalan ders talebini <b>kapatmaz</b>.</div>
         </div>
@@ -4316,12 +4312,12 @@ function createAssignmentEngine(input) {
   const teacherCell = a => key(a.teacherId, a.day, a.slot);
   const placementKey = a => key(a.group, a.branch, a.teacherId, a.day, a.slot, a.countsTowardNeed !== false);
   const families = input.families || {};
-  const homeworkGroups=input.availability?.homeworkGroups||{};
+  const homeworkGroups={...(input.availability?.homeworkGroups||{})};
+  for(const a of input.assignments||[])if(a?.homeworkHelp===true)homeworkGroups[String(a.group)]=true;
   const cancelledCells=input.program.autoCancelledCells||{};
   const requests = new Map(), pairs = [];
   let totalNeed = 0;
   for (const gid of groups.keys()) {
-    if(homeworkGroups[gid]===true)continue;
     for (const [branch, raw] of Object.entries(input.requests?.[gid] || {})) {
       const n = Number(raw);
       if (!Number.isSafeInteger(n) || n < 0) throw Error('Ders talepleri sıfır veya pozitif tam sayı olmalıdır.');
@@ -4329,7 +4325,7 @@ function createAssignmentEngine(input) {
     }
   }
   const reasons = {
-    homeworkType:'Ödev yardımı grubuna normal ders atanamaz', autoCancelled:'Otomatik atamaya kapalı saat', record:'Geçersiz kayıt', time:'Gün veya saat program dışında', group:'Grup bulunamadı',
+    autoCancelled:'Otomatik atamaya kapalı saat', record:'Geçersiz kayıt', time:'Gün veya saat program dışında', group:'Grup bulunamadı',
     teacher:'Öğretmen bulunamadı', branch:'Öğretmenin branşı dersle uyuşmuyor',
     groupAvailability:'Grup müsait değil', teacherAvailability:'Öğretmen müsait değil',
     groupBusy:'Grubun aynı saatte başka dersi var', teacherBusy:'Öğretmenin aynı saatte başka dersi var',
@@ -4340,32 +4336,31 @@ function createAssignmentEngine(input) {
     if (!raw || typeof raw !== 'object' || raw.day == null || raw.slot == null || raw.day === '' || raw.slot === '') return null;
     return {...raw, group:String(raw.group ?? ''), teacherId:String(raw.teacherId ?? ''),
       branch:String(raw.branch ?? ''), day:Number(raw.day), slot:Number(raw.slot),
-      locked:raw.locked === true, homeworkHelp:raw.homeworkHelp===true,
-      countsTowardNeed:raw.homeworkHelp!==true&&raw.countsTowardNeed !== false};
+      locked:raw.locked === true, homeworkHelp:homeworkGroups[String(raw.group)]===true || raw.homeworkHelp===true,
+      countsTowardNeed:raw.countsTowardNeed !== false};
   }
   function check(a, c, options={}) {
     if (!a || !a.group || !a.teacherId || !a.branch) return 'record';
     if (!Number.isInteger(a.day) || !Number.isInteger(a.slot) || a.day < 0 || a.day >= D || a.slot < 0 || a.slot >= S) return 'time';
     if(options.auto && cancelledCells[`${a.day}_${a.slot}`]===true && !a.locked && a.origin!=='manual' && a.assignmentMode!=='manual')return 'autoCancelled';
     if (!groups.has(a.group)) return 'group';
-    if(homeworkGroups[a.group]===true&&!a.homeworkHelp)return 'homeworkType';
     if (!teachers.has(a.teacherId)) return 'teacher';
     if (teachers.get(a.teacherId).branch !== a.branch) return 'branch';
     if (input.availability?.groups?.[a.group]?.[a.day]?.[a.slot] !== true) return 'groupAvailability';
     if (input.availability?.teachers?.[a.teacherId]?.[a.day]?.[a.slot] !== true) return 'teacherAvailability';
     if (c.g.has(groupCell(a))) return 'groupBusy';
-    if (!a.homeworkHelp && a.countsTowardNeed !== false && (c.have.get(pairKey(a)) || 0) >= (requests.get(pairKey(a)) || 0)) return 'need';
+    if (a.countsTowardNeed !== false && (c.have.get(pairKey(a)) || 0) >= (requests.get(pairKey(a)) || 0)) return 'need';
     const busy = c.t.get(teacherCell(a)) || [];
     if (busy.length) {
       const f = families[a.group];
-      const compatible = !a.homeworkHelp && !busy[0].homeworkHelp && options.allowJoint && f && busy.length === 1 &&
+      const compatible = options.allowJoint && f && busy.length === 1 &&
         busy[0].branch === a.branch && busy[0].group !== a.group && families[busy[0].group] === f;
       const tagged = !options.requireJointTag || (a.jointLessonId && a.jointLessonId === busy[0]?.jointLessonId);
       if (!compatible || !tagged) return 'teacherBusy';
     }
-    if (!a.homeworkHelp && !options.allowConsecutive) {
+    if (!options.allowConsecutive) {
       for (const s of [a.slot-1, a.slot+1]) {
-        if (s >= 0 && s < S && !c.g.get(key(a.group,a.day,s))?.homeworkHelp && c.g.get(key(a.group,a.day,s))?.branch === a.branch) return 'consecutive';
+        if (s >= 0 && s < S && c.g.get(key(a.group,a.day,s))?.branch === a.branch) return 'consecutive';
       }
     }
     return null;
@@ -4382,7 +4377,7 @@ function createAssignmentEngine(input) {
   }
   function canonical(c) {
     return c.list.map(a => {
-      const out={...a}; const busy=c.t.get(teacherCell(a)) || [];
+      const out={...a,homeworkHelp:homeworkGroups[a.group]===true || a.homeworkHelp===true}; const busy=c.t.get(teacherCell(a)) || [];
       if (busy.length===2) {
         out.jointLessonId='JOINT45:'+key(families[a.group],a.teacherId,a.day,a.slot,a.branch);
         out.assignmentMode=a.countsTowardNeed===false?'joint-fallback':'joint';
@@ -4395,8 +4390,15 @@ function createAssignmentEngine(input) {
   }
   function normalize(list, options={}) {
     const c=context(), removed=[];
-    for (const raw of (Array.isArray(list)?list:[])) {
+    const rows=Array.isArray(list)?list:[];
+    // Önceden ödev yardımı olarak kaydedilen grubun etiketi yüklemede de korunur.
+    for(const raw of rows)if(raw?.homeworkHelp===true)homeworkGroups[String(raw.group)]=true;
+    const future=new Map();
+    for(const raw of rows){const a=clean(raw);if(a&&a.countsTowardNeed!==false)future.set(pairKey(a),(future.get(pairKey(a))||0)+1);}
+    for (const raw of rows) {
       const a=clean(raw);
+      if(a&&a.countsTowardNeed!==false)future.set(pairKey(a),(future.get(pairKey(a))||0)-1);
+      if(a?.homeworkHelp && a.countsTowardNeed===false && (c.have.get(pairKey(a))||0)+(future.get(pairKey(a))||0)<(requests.get(pairKey(a))||0)) a.countsTowardNeed=true;
       // Manuel atamalar talep yokken veya talep doluyken de geçerlidir.
       // Talebi geçen ders, sayacı şişirmeden programda korunur.
       if(a && (a.origin==='manual' || a.assignmentMode==='manual') &&
@@ -4409,7 +4411,7 @@ function createAssignmentEngine(input) {
   function quality(c) {
     let violations=0,joints=0,unmetPairs=0;
     const unmetGroups=new Set();
-    for(const a of c.list) if(!a.homeworkHelp && a.slot+1<S && !c.g.get(key(a.group,a.day,a.slot+1))?.homeworkHelp && c.g.get(key(a.group,a.day,a.slot+1))?.branch===a.branch) violations++;
+    for(const a of c.list) if(a.slot+1<S && c.g.get(key(a.group,a.day,a.slot+1))?.branch===a.branch) violations++;
     for(const busy of c.t.values()) if(busy.length===2) joints++;
     for(const p of pairs) {
       const rem=p.need-(c.have.get(pairKey(p))||0);
@@ -4535,12 +4537,12 @@ function createAssignmentEngine(input) {
     const fresh=seedContext();
     await greedy(fresh);
     const current=seedContext();
-    for(const a of normalized.assignments) if(!a.homeworkHelp && !fixedKeys.has(placementKey(a)) && !check(a,current,{...rule,allowJoint:true})) add(current,{...a});
+    for(const a of normalized.assignments) if(!fixedKeys.has(placementKey(a)) && !check(a,current,{...rule,allowJoint:true})) add(current,{...a});
     consider(current);
     if(bestScore<upperBound) await greedy(current);
     if(options.warmStart) {
       const warm=seedContext();
-      for(const a of options.warmStart) if(!a.homeworkHelp && !fixedKeys.has(placementKey(a)) && !check(a,warm,{...rule,allowJoint:true})) add(warm,{...a});
+      for(const a of options.warmStart) if(!fixedKeys.has(placementKey(a)) && !check(a,warm,{...rule,allowJoint:true})) add(warm,{...a});
       consider(warm);
       if(bestScore<upperBound) await greedy(warm);
     }
@@ -4632,20 +4634,6 @@ function createAssignmentEngine(input) {
         if(!(await checkpoint('Boş kalan ihtiyaçlar için yeniden düzenleme'))) break;
       }
     }
-    // Normal ders talepleri önceliklidir. Kalan uygun saatlerde ödev yardımı, branş talebi tüketmeden atanır.
-    const finalContext=context();best.forEach(a=>add(finalContext,a));
-    const teacherLoads=new Map();best.forEach(a=>teacherLoads.set(a.teacherId,(teacherLoads.get(a.teacherId)||0)+1));
-    for(let d=0;d<D;d++)for(let s=0;s<S;s++){
-      if(input.program.autoCancelledCells?.[`${d}_${s}`]===true)continue;
-      for(const gid of groups.keys()){
-        if(homeworkGroups[gid]!==true||input.availability?.groups?.[gid]?.[d]?.[s]!==true)continue;
-        const ordered=[...teachers.values()].sort((a,b)=>(teacherLoads.get(String(a.id))||0)-(teacherLoads.get(String(b.id))||0));
-        for(const t of ordered){const a={group:gid,branch:t.branch,day:d,slot:s,teacherId:String(t.id),locked:false,countsTowardNeed:false,homeworkHelp:true,assignmentMode:'auto',origin:'auto'};
-          if(!check(a,finalContext,{...rule,allowJoint:false})){add(finalContext,a);teacherLoads.set(a.teacherId,(teacherLoads.get(a.teacherId)||0)+1);break;}
-        }
-      }
-    }
-    best=canonical(finalContext);
     timedOut=performance.now()>=deadline;
     const optimal=bestScore===upperBound || exhausted;
     if(exhausted) upperBound=bestScore;
@@ -4695,7 +4683,7 @@ function commitManualAssignment(a, {replace=false,merge=false}={}) {
     // Talep sayacı motor tarafından normalize edilir; ek manuel dersler reddedilmez.
     const currentNeed=Number(data.requests?.[candidate.group]?.[candidate.branch] || 0);
     const currentHave=next.filter(x=>x.group===candidate.group && x.branch===candidate.branch && x.countsTowardNeed!==false).length;
-    candidate.countsTowardNeed=!candidate.homeworkHelp && currentHave < currentNeed;
+    candidate.countsTowardNeed=currentHave < currentNeed;
     if(merge) {
       const source=next.filter(x=>String(x.teacherId)===candidate.teacherId && x.day===candidate.day && x.slot===candidate.slot);
       if(source.length!==1 || source[0].branch!==candidate.branch ||
@@ -4717,7 +4705,7 @@ function assignmentSummaryHtml() {
   if(!meta?.solver) return '';
   const stale=meta.fingerprint!==assignmentFingerprint();
   return `<div class="card" style="border-left:4px solid ${stale?'#d97706':'#4f46e5'};padding:14px">
-    <b>V4.15${stale?' • Program değişti':''}</b>
+    <b>V4.16${stale?' • Program değişti':''}</b>
     <div style="margin-top:8px"><b>${meta.score} / ${meta.totalNeed}</b> ders talebi karşılandı • Eksik: <b>${Math.max(0,meta.totalNeed-meta.score)}</b></div>
   </div>`;
 }
@@ -4768,7 +4756,7 @@ async function autoAssign() {
     }
     state.assignments=verified.assignments;
     state.lastAvailabilityNormalization={source:'v4.9-on-dogrulama',removed:result.removed,removedCount:result.removed.length,at:Date.now()};
-    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.15',
+    state.autoAssignMeta={...result,assignments:undefined,removed:undefined,solver:true,version:'V4.16',
       prevCount:data.assignments.length,lastRunAt:Date.now(),relaxConsecutive:options.allowConsecutive,
       allowJoint:options.allowJoint,fingerprint:assignmentFingerprint()};
     onAssignmentsMutated();syncReportButtons();
@@ -4812,7 +4800,7 @@ function buildTeacherPlan(teacherId){
   return `<section class="teacher-plan" style="--tp-min:${Math.max(600,S*85+150)}px">
     <header class="tp-header"><div><div class="tp-brand">Fenomen Eğitim Kurumları</div><h3>Haftalık Öğretmen Ders Planı</h3></div><div class="tp-person"><b>${escapeHtml(t.name)}</b><span>${escapeHtml(t.branch||'')}</span></div></header>
     <div class="tp-summary">${stats}</div>
-    <div class="teacher-plan-scroll" tabindex="0" role="region" aria-label="Haftalık ders çizelgesi"><table><caption>Gün ve saat bazında ders dağılımı</caption><thead><tr><th scope="col" class="tp-day">Gün / Saat</th>${header}<th scope="col" class="tp-count">Toplam</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row" colspan="${S+1}">Haftalık toplam ders</th><td><b>${total}</b></td></tr></tfoot></table></div>
+    <div class="teacher-plan-scroll" tabindex="0" role="region" aria-label="Haftalık ders çizelgesi"><table><caption>Gün ve saat bazında ders dağılımı</caption><thead><tr><th scope="col" class="tp-day">Gün / Saat</th>${header}<th scope="col" class="tp-count">Toplam</th></tr></thead><tbody>${rows.join('')}</tbody><tfoot><tr><th scope="row" colspan="${S+1}">Toplam Birebir</th><td><b>${total}</b></td></tr></tfoot></table></div>
     <footer class="tp-footer"><div class="tp-legend" aria-label="Durum açıklamaları"><span><i class="tp-lesson-key"></i>Ders</span><span><i class="tp-free-key"></i>Müsait</span><span><i class="tp-closed-key"></i>Müsait değil / Tanımsız</span><span><i class="tp-invalid-key"></i>Kontrol gerekli</span></div><p>Birleşik grup dersleri aynı hücrede ve tek ders olarak sayılır. Müsait: ders atanmamış uygun saat.</p></footer>
   </section>`;
 }
@@ -5180,21 +5168,16 @@ function renderAvailGrids(){
       const card = document.createElement('div'); card.className='card';
       const head = document.createElement('div'); head.className='flex';
       head.style.borderBottom='1px solid #f1f5f9'; head.style.paddingBottom='10px'; head.style.marginBottom='10px';
-      head.innerHTML = `<b>${escapeHtml(g.name)}</b><span class="tag">${g.students.length} öğrenci</span>`;
+      head.innerHTML = `<b>${escapeHtml(g.name)}</b><span class="tag">${homeworkGroup(g.id)?'Ödev Yardımı':`${g.students.length} öğrenci`}</span>`;
       const hw=document.createElement('label');hw.style.cssText='display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px';
       const hwCheck=document.createElement('input');hwCheck.type='checkbox';hwCheck.checked=homeworkGroup(g.id);
       hw.append(hwCheck,document.createTextNode('Ödev Yardımı'));head.append(hw);
       hwCheck.onchange=async()=>{
-        const checked=hwCheck.checked,existing=state.assignments.filter(a=>a.group===g.id);
-        if(existing.length){
-          const ok=await uiConfirm(`${g.name} grubunda ${existing.length} yerel atama var. Grup türünü değiştirmek için bu grubun mevcut atamaları kaldırılacak. Diğer gruplar ve Firebase kayıtları değişmez. Devam edilsin mi?`,{title:'Grup türünü değiştir',okText:'Atamaları temizle ve değiştir',cancelText:'Vazgeç'});
-          if(!ok){hwCheck.checked=!checked;return;}
-          state.assignments=state.assignments.filter(a=>a.group!==g.id);
-          const jointIds=new Set(state.assignments.map(a=>a.jointLessonId).filter(Boolean));
-          for(const id of jointIds){const rows=state.assignments.filter(a=>a.jointLessonId===id);if(rows.length===1){delete rows[0].jointLessonId;rows[0].assignmentMode=rows[0].origin==='auto'?'auto':'manual';}}
-        }
+        const checked=hwCheck.checked;
         state.availability.homeworkGroups ||= {};
         if(checked) state.availability.homeworkGroups[g.id]=true;else delete state.availability.homeworkGroups[g.id];
+        // Tür değişikliği yalnızca etiketi değiştirir; atama, kilit, saat ve branş korunur.
+        state.assignments=state.assignments.map(a=>String(a.group)===String(g.id)?{...a,homeworkHelp:checked}:a);
         renderAvailGrids();renderRequests();onAssignmentsMutated();
       };
 
@@ -5276,7 +5259,7 @@ function renderAssignCards(){
     left.style.flexWrap = 'wrap';
     left.style.gap = '8px';
     left.style.alignItems = 'center';
-    left.innerHTML = `<b>${g.name}</b><span class="tag">${g.students.length} öğrenci</span><span class="pill">${count} atama</span>
+    left.innerHTML = `<b>${g.name}</b><span class="tag">${homeworkGroup(g.id)?'Ödev Yardımı':`${g.students.length} öğrenci`}</span><span class="pill">${count} atama</span>
       <span class="mini2" style="margin-left:6px">${escapeHtml(missingNeedsText(g.id))}</span>`;
 
     const right = document.createElement('div'); right.className='right flex';
@@ -5437,7 +5420,6 @@ initV410Scaffold();
 function computeBranchRequestsTotal(){
   const totals = Object.fromEntries(state.branches.map(b => [b, 0]));
   Object.entries(state.requests || {}).forEach(([gid,reqByBranch]) => {
-    if(homeworkGroup(gid))return;
     state.branches.forEach(b => {
       totals[b] += +(reqByBranch?.[b] || 0);
     });
@@ -5619,7 +5601,7 @@ function openPrintWindow(title, html){
   </head><body>
     ${html}
     <script>window.onload=()=>{ setTimeout(()=>window.print(), 50); }<\/script>
-  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</footer>
+  <footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.16</footer>
 </body></html>`);
   doc.close();
 }
@@ -5850,7 +5832,7 @@ function printAllGradesSelected(selectedGrades) {
       const daysWith = Array.from(new Set(aForG.map(a => a.day))).sort((a,b)=>a-b);
       if (daysWith.length === 0) return;
 
-      const hasArrivalFilter=aForG.some(a=>arrivalMode(state.program,a.day,a.slot)!=='all');
+      const hasArrivalFilter=aForG.some(a=>!homeworkAssignment(a)&&arrivalMode(state.program,a.day,a.slot)!=='all');
       const studentNames = (aForG.every(homeworkAssignment)?[]:arrivalGroupStudents(g.id))
         .map(s => esc(s.name)+(hasArrivalFilter && studentMatchesArrival(s,'onlyG')?' (G)':''));
       const rosterNote=hasArrivalFilter?' <span class="mini">(G: geç gelen öğrenci)</span>':'';
@@ -5873,7 +5855,7 @@ function printAllGradesSelected(selectedGrades) {
             const jointNote = jointNames.length > 1
               ? `<br><span class="mini">Birleşik: ${jointNames.map(esc).join(' + ')}</span>`
               : '';
-            row += `<td><div style="text-align:center"><b>${esc(assignmentLabel(a))}</b><br><span class="mini">${esc(tname)}</span>${jointNote}${arrivalNoteHtml(d,s)}</div></td>`;
+            row += `<td><div style="text-align:center"><b>${esc(assignmentLabel(a))}</b><br><span class="mini">${esc(tname)}</span>${jointNote}${homeworkAssignment(a)?'':arrivalNoteHtml(d,s)}</div></td>`;
           } else {
             row += `<td></td>`;
           }
@@ -5962,7 +5944,7 @@ function fitPageToA4(rootEl){
 
 /* ==== Yardım: veriler ==== */
 const getGroup = id => (state.groups || {})[id] || { id, name:id };
-const getTeacher = id => (state.teachers || []).find(t=>t.id===id) || { id, name:'-' };
+const getTeacher = id => (state.teachers || []).find(t=>String(t.id)===String(id)) || { id, name:'-' };
 
 /* ==== HTML üreticiler ==== */
 function renderSchedTableForWindow(days, labels, byDay, S, start, end){
@@ -6003,14 +5985,13 @@ function renderSchedTableForWindow(days, labels, byDay, S, start, end){
 }
 
 
-// Öğrenci yoklama: her ders oturumu için ayrı yoklama kartı üretir.
-// Aynı grup öğretmenin programında farklı gün/saatlerde tekrar ediyorsa her oturum ayrı görünür.
+// Öğrenci yoklama: her birebir dersi için ayrı yoklama kartı üretir.
+// Aynı grup öğretmenin programında farklı gün/saatlerde tekrar ediyorsa her birebir ayrı görünür.
 function buildTeacherAttendanceEntries(assignments, days, labels){
   if(!Array.isArray(assignments) || assignments.length===0) return [];
 
   const seen = new Set();
   return assignments
-    .filter(a=>!homeworkAssignment(a))
     .slice()
     .sort((a,b)=>{
       const dayDiff = (+a.day || 0) - (+b.day || 0);
@@ -6040,7 +6021,7 @@ function buildTeacherAttendanceEntries(assignments, days, labels){
         slot: slotIndex,
         dayLabel: days?.[dayIndex] || `${dayIndex + 1}. Gün`,
         slotLabel: labels?.[slotIndex] || `${slotIndex + 1}. Ders`,
-        branch: a.branch || ''
+        branch: a.branch || '', homeworkHelp:homeworkAssignment(a)
       };
     });
 }
@@ -6051,7 +6032,7 @@ function chunkInto(arr, size){
   return out;
 }
 
-// A4'e sığacak mini kartlar (Var/Yok): 20 ders oturumu = 1 A4.
+// A4'e sığacak mini kartlar (Var/Yok): 20 birebir dersi = 1 A4.
 function renderAttendancePages(entries){
   if(!Array.isArray(entries) || entries.length===0) return [];
   const chunks = chunkInto(entries, 20);
@@ -6062,6 +6043,7 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
   const cards = entriesChunk.map(entry=>{
     // Geriye dönük uyumluluk: doğrudan grup nesnesi verilirse de çalışır.
     const g = entry?.group || entry;
+    if(entry.homeworkHelp)return `<div class="att-mini"><div class="att-mini-head"><div class="att-title-block"><div class="att-g">${esc(g.name||g.id)} • Ödev Yardımı</div><div class="att-time">${esc(entry.dayLabel)} • ${esc(entry.slotLabel)}</div></div></div></div>`;
     const students = scheduledPrintStudents(g.id,entry?.day,entry?.slot);
     const rows = (students.length
       ? students.map(st=>`
@@ -6094,7 +6076,7 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
   }).join('');
 
   return `
-    <div class="att-head">Öğrenci Yoklama${total>1 ? ` • ${pageIndex}/${total}` : ''}</div>
+    <div class="att-head">Birebir Listesi${total>1 ? ` • ${pageIndex}/${total}` : ''}</div>
     <div class="att-grid att-grid-mini">${cards}</div>
   `;
 }
@@ -6103,25 +6085,25 @@ function renderAttendanceChunk(entriesChunk, pageIndex, total){
 function chooseTeacherPrint(){
   if(!getTeacherAssignmentsMap().size)return uiAlert('Atama yok. Önce atama yapın.');
   const dlg=document.createElement('dialog');dlg.style.cssText='width:min(460px,92vw);border:1px solid #cbd5e1;border-radius:16px;padding:20px';
-  dlg.innerHTML='<h3>Yoklama olsun mu?</h3><p class="muted">Yoklamalı çıktı mevcut tasarımı kullanır. Yoklamasız çıktı yatay A4, ders oturumlarına göre ayrı grup kartları içerir.</p><div style="display:grid;gap:8px"><button class="btn" data-with>Yoklama olsun</button><button class="btn ghost" data-without>Yoklama olmasın</button><button class="btn ghost" data-close>Vazgeç</button></div>';
+  dlg.innerHTML='<h3>Öğretmene Göre Yazdır</h3><p class="muted">Önce öğretmen sıralamasını, ardından yoklama tercihini seçin.</p><label style="display:grid;gap:6px;margin-bottom:14px">Sıralama<select data-order><option value="branch">Önce branş, sonra öğretmen adı (A–Z)</option><option value="name">Öğretmen adına göre (A–Z)</option></select></label><div style="display:grid;gap:8px"><button class="btn" data-with>Yoklama olsun</button><button class="btn ghost" data-without>Yoklama olmasın</button><button class="btn ghost" data-close>Vazgeç</button></div>';
   document.body.append(dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});
-  dlg.querySelector('[data-with]').onclick=()=>{dlg.close();printTeachersV2();};
-  dlg.querySelector('[data-without]').onclick=()=>{dlg.close();previewTeacherCompact();};
+  dlg.querySelector('[data-with]').onclick=()=>{const order=dlg.querySelector('[data-order]').value;dlg.close();printTeachersV2(order);};
+  dlg.querySelector('[data-without]').onclick=()=>{const order=dlg.querySelector('[data-order]').value;dlg.close();previewTeacherCompact(order);};
   dlg.querySelector('[data-close]').onclick=()=>dlg.close();dlg.showModal();
 }
-function previewTeacherCompact(){
+function previewTeacherCompact(sortMode='branch'){
   const w=window.open('','_blank');if(!w)return uiAlert('Yazdırma penceresi açılamadı. Açılır pencere iznini kontrol edin.');
   const days=state.program.days,S=Number(state.program.slots),labels=state.program.slotLabels;
-  const pages=[...getTeacherAssignmentsMap()].map(([id,as])=>{
+  const pages=[...getTeacherAssignmentsMap(sortMode)].map(([id,as])=>{
     const teacher=getTeacher(id),byDay=groupBy(as,a=>a.day);
-    // Yoklamalı tasarımla ortak oturum sıralaması: grup + gün + saat.
-    // Aynı grubun farklı oturumları birleştirilmez.
+    // Yoklamalı tasarımla ortak birebir sıralaması: grup + gün + saat.
+    // Aynı grubun farklı birebirleri birleştirilmez.
     const entries=buildTeacherAttendanceEntries(as,days,labels);
     const cards=entries.map(e=>{
-      const names=scheduledPrintStudents(e.groupId,e.day,e.slot).map(s=>s.name);
-      return `<article class="group-card"><div class="group-head"><b>${esc(e.group.name||e.groupId)}</b><span>${esc(e.dayLabel)} · ${esc(e.slotLabel)}</span></div><div class="names">${names.length?names.map(n=>`<span>${esc(n)}</span>`).join('<i aria-hidden="true">·</i>'):'<span class="muted">Öğrenci yok</span>'}</div></article>`;
+      const names=e.homeworkHelp?[]:scheduledPrintStudents(e.groupId,e.day,e.slot).map(s=>s.name);
+      return `<article class="group-card"><div class="group-head"><b>${esc(e.group.name||e.groupId)}</b><span>${esc(e.dayLabel)} · ${esc(e.slotLabel)}</span></div><div class="names">${e.homeworkHelp?'Ödev Yardımı':names.length?names.map(n=>`<span>${esc(n)}</span>`).join('<i aria-hidden="true">·</i>'):'<span class="muted">Öğrenci yok</span>'}</div></article>`;
     }).join('');
-    return `<section class="page"><div class="page-inner"><header><b>Fenomen Eğitim Kurumları</b><span>Haftalık Öğretmen Ders Planı</span></header><div class="teacher-title"><h2>${esc(teacher.name)}</h2><span>${esc(teacher.branch||'')}</span></div>${renderSchedTableForWindow(days,labels,byDay,S,0,S)}<div class="section-title"><h3>Ders oturumlarına göre öğrenci listeleri</h3><span>${entries.length} oturum</span></div><div class="roster">${cards||'<div class="muted">Öğrenci listesi gerektiren ders bulunmuyor.</div>'}</div></div></section>`;
+    return `<section class="page"><div class="page-inner"><header><b>Fenomen Eğitim Kurumları</b><span>Haftalık Öğretmen Ders Planı</span></header><div class="teacher-title"><h2>${esc(teacher.name)}</h2><span>${esc(teacher.branch||'')}</span></div>${renderSchedTableForWindow(days,labels,byDay,S,0,S)}<div class="section-title"><h3>Birebir Listesi</h3><span>Toplam Birebir: ${entries.length}</span></div><div class="roster">${cards||'<div class="muted">Birebir kaydı bulunmuyor.</div>'}</div></div></section>`;
   }).join('');
   w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yoklamasız öğretmen ders planı</title><style>
   @page{size:A4 landscape;margin:9mm}*{box-sizing:border-box}body{margin:0;background:#edf1f5;color:#172033;font:11px/1.35 Arial,sans-serif}.bar{padding:10px 16px;background:white;border-bottom:1px solid #d7dfe9;position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}.bar button{font:inherit;font-weight:700;border:0;border-radius:6px;padding:8px 16px;background:#344b70;color:white;cursor:pointer}.notice{font-size:11px;color:#9a3412}.page{width:279mm;height:190mm;padding:4mm;background:white;margin:12px auto;box-shadow:0 2px 14px #17203318;break-after:page;page-break-after:always}.page:last-child{break-after:auto;page-break-after:auto}.page-inner{transform-origin:top left}header{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #344b70;padding:0 0 5px;color:#344b70;font-size:10px;letter-spacing:.15px}header b{font-size:11px}.teacher-title{display:flex;align-items:baseline;gap:10px;margin:6px 0}.teacher-title h2{font-size:18px;line-height:1.2;margin:0}.teacher-title span{font-size:10px;font-weight:700;color:#51627b}table{width:100%;table-layout:fixed;border-collapse:collapse}td,th{border:1px solid #b6c0cd;padding:4px 3px;overflow-wrap:anywhere;text-align:center;vertical-align:middle}th{background:#eef2f6;font-size:10px;color:#344b70}td:first-child,th:first-child{width:22mm;text-align:left;padding-left:5px}td:first-child{background:#f6f8fa}td small{display:block;font-size:9px;color:#475569}.section-title{display:flex;align-items:baseline;justify-content:space-between;margin:9px 0 4px;border-bottom:1px solid #cbd5e1;padding-bottom:3px}.section-title h3{margin:0;font-size:12px;color:#344b70}.section-title>span{font-size:10px;color:#51627b}.roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}.group-card{min-width:0;border:1px solid #c9d2de;border-radius:5px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}.group-head{display:flex;justify-content:space-between;align-items:baseline;gap:3px 7px;flex-wrap:wrap;background:#eef2f6;border-bottom:1px solid #d7dfe9;padding:3px 5px}.group-head b{font-size:11px;color:#203a5d;overflow-wrap:anywhere}.group-head span{font-size:10px;font-weight:700;color:#344b70}.names{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 4px;padding:4px 5px;font-size:10.5px;line-height:1.4}.names span{max-width:100%;overflow-wrap:anywhere}.names i{font-style:normal;color:#64748b}.muted{color:#64748b}@media print{body{background:white;-webkit-print-color-adjust:exact;print-color-adjust:exact}.bar{display:none}.page{margin:0;box-shadow:none}}
@@ -6144,8 +6126,8 @@ function previewTeacherCompact(){
   fitCompactPages();window.addEventListener('load',fitCompactPages);window.addEventListener('beforeprint',fitCompactPages);
   <\/script></body></html>`);w.document.close();
 }
-function printTeachersV2(){
-  const asgByTeacher = getTeacherAssignmentsMap();
+function printTeachersV2(sortMode='branch'){
+  const asgByTeacher = getTeacherAssignmentsMap(sortMode);
   if(!asgByTeacher.size){
     uiAlert('Atama yok. Önce atama yapın.');
     return;
@@ -6233,9 +6215,9 @@ function printTeachersV2(){
     const asgList = asgByTeacher.get(tId) || [];
 
     // Yoklama sırası doğrudan öğretmenin ders programındaki gün + saat sırasıdır.
-    // Aynı grup kaç farklı ders oturumunda yer alıyorsa o kadar ayrı yoklama kartı oluşur.
+    // Aynı grup kaç farklı birebir dersinda yer alıyorsa o kadar ayrı yoklama kartı oluşur.
     const attendanceEntries = buildTeacherAttendanceEntries(asgList, days, labels);
-    const attPages = renderAttendancePages(attendanceEntries); // 20 ders oturumu / sayfa
+    const attPages = renderAttendancePages(attendanceEntries); // 20 birebir dersi / sayfa
     const extraAtt = Math.max(0, attPages.length - 1); // ilk parça zaten son program sayfasına eklenir
     const pagesThisTeacher = windowsPerTeacher + extraAtt;
 
@@ -6267,7 +6249,7 @@ function printTeachersV2(){
         <div class="title">Öğretmen Ders Planı</div>
         <div class="t-meta">
           <div>${esc(t.name)}</div>
-          ${t.branch ? `<div class="muted">— ${esc(t.branch)}</div>` : ''}
+          ${t.branch ? `<div class="muted">— ${esc(t.branch)}</div>` : ''}<div class="muted">Toplam Birebir: ${meta.attendanceEntries.length}</div>
         </div>
       `;
 
@@ -6291,7 +6273,7 @@ function printTeachersV2(){
         <div class="title">Öğretmen Yoklama</div>
         <div class="t-meta">
           <div>${esc(t.name)}</div>
-          ${t.branch ? `<div class="muted">— ${esc(t.branch)}</div>` : ''}
+          ${t.branch ? `<div class="muted">— ${esc(t.branch)}</div>` : ''}<div class="muted">Toplam Birebir: ${meta.attendanceEntries.length}</div>
         </div>
       `;
       addPage(`${head}${attPages[i]}`);
@@ -6403,7 +6385,7 @@ function _sanitizedRequests(){
 function _sanitizedAssignments(){
   const s = window.state || state;
   const valid = _validGroupIds();
-  return Array.isArray(s.assignments) ? s.assignments.filter(a=>a && valid.has(a.group)) : [];
+  return Array.isArray(s.assignments) ? s.assignments.filter(a=>a && valid.has(a.group)).map(a=>({...a,homeworkHelp:homeworkAssignment(a)})) : [];
 }
 
 // Program ve atamalar tek çok-konumlu işlemde güncellenir. Silinmiş eski program,
@@ -6621,6 +6603,6 @@ if(btnAssgnDeleteFb)btnAssgnDeleteFb.addEventListener('click',()=>deleteDataFrom
 
 </script>
 
-<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.15</footer>
+<footer class="no-print" style="text-align:center;padding:18px;color:#64748b;font-size:12px">Fenomen Eğitim Kurumları • Grup Ders Planlama • V4.16</footer>
 </body>
 </html>
